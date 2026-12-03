@@ -1,7 +1,9 @@
 The quick brown fox jumps over the lazy dog. The cat sat on the mat. What is the capital of France? The capital of France is Paris. The capital of Japan is Tokyo. Hello, world! How are you today? I am fine, thank you. Please write a short story about the rain. It was raining again, and the streets were empty.
 She said that she would come tomorrow, but nobody believed her. There are many ways to say the same thing. This is a test. That was not what I wanted. Can you help me with this? Yes, of course. Here is an example. Let me explain how it works, step by step.
+What time is it? What did you say?
 Unbelievable, unhappiness, tokenization, internationalization, understanding, reading, writing, running, jumping, quickly, slowly, friendly, kindness, darkness, happiness, careful, carefully, carefulness.
 Quelle est la capitale de la France ? La capitale de la France est Paris. Bonjour, comment allez-vous ? Je suis très content de vous voir. Le chat est sur la table. Les enfants jouent dans le jardin. C'est une belle journée. Merci beaucoup pour votre aide.
+La Terre tourne autour du Soleil.
 ¿Cuál es la capital de España? La capital de España es Madrid. Hola, ¿cómo estás? El gato está en la mesa. Muchas gracias por su ayuda. Los niños juegan en el jardín.
 Was ist die Hauptstadt von Deutschland? Die Hauptstadt von Deutschland ist Berlin. Guten Tag, wie geht es Ihnen? Die Katze sitzt auf dem Tisch. Vielen Dank für Ihre Hilfe.
 Vad heter Sveriges huvudstad? Sveriges huvudstad är Stockholm. Hej, hur mår du? Katten sitter på bordet. Tack så mycket för hjälpen.
