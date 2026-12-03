@@ -34,7 +34,7 @@ CHOICES=[
  ("Block drafting","A special helper drafts several tokens in one go. DFlash is one example.","Several tokens from one quick draft.","Needs a helper trained for that model."),
  ("Prompt lookup","Drafts by finding the same words earlier in the text. It's also called n-gram lookup.","No extra model. Great for code.","Doesn't help with new text.")]),
 ("bits","Precision and quantization","How precisely is each number stored?","A model is billions of numbers. How many bits each one gets is its precision. Using fewer bits is called quantization. It makes a model smaller, and often faster.",[
- ("16-bit","Close to how most models are trained.","Best quality.","Very large."),
+ ("16-bit","Close to how most models are trained, which is called mixed precision.","Best quality.","Very large."),
  ("8-bit","Half the size of 16-bit.","Usually almost no loss.","Still large."),
  ("4-bit","About a quarter of the size of 16-bit.","Fits on smaller machines.","Some loss."),
  ("2-bit and below","Very small. Ternary Bonsai 2 is one example.","Tiny.","Needs special care to stay good.")]),

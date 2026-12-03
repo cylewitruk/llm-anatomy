@@ -19,7 +19,7 @@ ONE_PAGE = "@supports selector(:has(a)){.nojs .page{display:none}.nojs .page:tar
 GOOGLE = "mk9vYAqN0zS9JgwKWqL_n0exmOSY9YeMTNSWG8NvEZU"   # proves to Google Search Console who owns the site
 N = len(RAW)
 URL = {"home": "", "text": "how-llms-work/", "glossary": "glossary/", "choices": "design-choices/", "simulator": "simulator/", "families": "models/", "compare": "compare/", "sources": "sources/",
-       "attention": "attention/", "memory": "kv-cache/", "thinking": "feed-forward-network/", "position": "positional-encoding/", "shortcuts": "residual-connections/", "guessing": "speculative-decoding/", "bits": "quantization/", "context": "context-and-conversations/", "training": "how-training-works/", "data": "training-data/", "posttraining": "post-training/", "specializing": "fine-tuning/", "pruning": "pruning/",
+       "attention": "attention/", "memory": "kv-cache/", "thinking": "feed-forward-network/", "position": "positional-encoding/", "shortcuts": "residual-connections/", "guessing": "speculative-decoding/", "bits": "quantization/", "context": "context-and-conversations/", "training": "how-training-works/", "data": "training-data/", "scale": "training-at-scale/", "posttraining": "post-training/", "specializing": "fine-tuning/", "pruning": "pruning/",
        **{f[0]: f"models/{f[0]}/" for f in FAM}}
 # Page -> (title, description) for search engines and link previews
 META = {
@@ -37,6 +37,7 @@ META = {
     "context": ("How LLM chats really work: context, caching, compaction", "The model has no memory. See what it really reads in a chat, how the context window fills up, how prefix caching works, and what compaction loses."),
     "training": ("How LLM training works: loss, gradients, optimizers", "Watch a tiny language model learn in your browser. Interactive pictures of the forward pass, loss, backpropagation, gradient descent, learning rate and overfitting."),
     "data": ("LLM training data: where it comes from, how it's cleaned", "What language models learn from. Try filters that really run: rules, deduplication and quality filtering. Plus data mixtures, contamination and model collapse."),
+    "scale": ("Training LLMs at scale: parallelism, ZeRO, scaling laws", "How thousands of GPUs train one model. Interactive pictures of data, tensor, pipeline and expert parallelism, ZeRO, gradient checkpointing and scaling laws."),
     "posttraining": ("LLM post-training explained: SFT, RLHF, DPO and GRPO", "How a language model becomes a helpful assistant. Interactive pictures of instruction tuning, reward models, RLHF with PPO, DPO, RLAIF, RLVR and GRPO."),
     "specializing": ("Fine-tuning LLMs explained: LoRA, QLoRA, RAG and more", "How to make a language model better at one subject. Interactive pictures of prompting, RAG, full fine-tuning, LoRA, QLoRA, continued pretraining, SFT and RL."),
     "pruning": ("LLM pruning explained: weights, layers and experts", "How pruning makes a language model smaller. Interactive pictures of weight, neuron, layer and expert pruning, and of REAP, HOPE and expert merging (REAM)."),
