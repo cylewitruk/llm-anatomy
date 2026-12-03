@@ -19,7 +19,7 @@ ONE_PAGE = "@supports selector(:has(a)){.nojs .page{display:none}.nojs .page:tar
 GOOGLE = "mk9vYAqN0zS9JgwKWqL_n0exmOSY9YeMTNSWG8NvEZU"   # proves to Google Search Console who owns the site
 N = len(RAW)
 URL = {"home": "", "text": "how-llms-work/", "glossary": "glossary/", "choices": "design-choices/", "simulator": "simulator/", "families": "models/", "compare": "compare/", "sources": "sources/",
-       "attention": "attention/", "memory": "kv-cache/", "thinking": "feed-forward-network/", "position": "positional-encoding/", "shortcuts": "residual-connections/", "guessing": "speculative-decoding/", "bits": "quantization/", "pruning": "pruning/",
+       "attention": "attention/", "memory": "kv-cache/", "thinking": "feed-forward-network/", "position": "positional-encoding/", "shortcuts": "residual-connections/", "guessing": "speculative-decoding/", "bits": "quantization/", "specializing": "fine-tuning/", "pruning": "pruning/",
        **{f[0]: f"models/{f[0]}/" for f in FAM}}
 # Page -> (title, description) for search engines and link previews
 META = {
@@ -34,6 +34,7 @@ META = {
     "shortcuts": ("Residual connections and hyper-connections explained", "Why large language models need residual connections, what the residual stream is, and how hyper-connections use several streams, with interactive pictures."),
     "guessing": ("Speculative decoding explained: MTP, draft models", "How speculative decoding makes language models write faster, with interactive pictures of multi-token prediction, draft models, block drafting and prompt lookup."),
     "bits": ("LLM quantization explained: 16-bit to 2-bit", "What precision and quantization mean for large language models. See how 16-bit, 8-bit, 4-bit and 2-bit numbers are rounded, and how much memory each one saves."),
+    "specializing": ("Fine-tuning LLMs explained: LoRA, QLoRA, RAG and more", "How to make a language model better at one subject. Interactive pictures of prompting, RAG, full fine-tuning, LoRA, QLoRA, continued pretraining, SFT and RL."),
     "pruning": ("LLM pruning explained: weights, layers and experts", "How pruning makes a language model smaller. Interactive pictures of weight, neuron, layer and expert pruning, and of REAP, HOPE and expert merging (REAM)."),
     "simulator": ("LLM simulator: step through a language model", f"Follow a sentence through a language model step by step. See tokens, attention, the KV cache, experts and the residual stream change, for {N} open models."),
     "families": ("Open LLM families: Llama, Qwen, DeepSeek and more", f"What makes each open model family different: {', '.join(f[1] for f in FAM[:6])} and more. See the layers, attention and experts of {N} models."),

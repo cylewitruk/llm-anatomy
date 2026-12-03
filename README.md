@@ -9,7 +9,7 @@ An interactive, plain-language guide to how large language models are built. Exp
 - **Tokenization and text generation:** how text becomes tokens and numbers, and how numbers become text. It has a working tokenizer to try.
 - **Glossary:** common terms in plain words.
 - **Design choices:** how each part of a model works, with pictures you can play with.
-- **Pruning:** how parts of a model can be removed to make it smaller.
+- **Adapting a model:** how to make a model better at one subject, and how to make it smaller by removing parts.
 - **Model simulator:** follow a sentence through a model, step by step.
 - **Model families:** 35 models in 11 families, and what makes them different.
 

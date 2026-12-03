@@ -11,7 +11,7 @@ function cell(x,y,s,v){return'<rect x="'+x+'" y="'+y+'" width="'+s+'" height="'+
 // A grid of numbers with two lines of text, beside it or below it
 function grid(h,a,b,label){return phone.matches?svg(286,186,h,label)+'<p class="vh2">'+a+'</p>'+cap(b):svg(560,188,h+tx(305,60,a,{a:'start',b:1})+tx(305,82,b,{a:'start',f:MU}),label)}
 function weights(n){var all=[],h='',s=22;WT.forEach(function(q,r){q.forEach(function(v,c){all.push(Math.abs(v))})});var out=low(all,n*8),set={};out.forEach(function(i){set[i]=1});
- WT.forEach(function(q,r){q.forEach(function(v,c){var x=10+c*s,y=8+r*s;h+=set[r*CL+c]?'<rect x="'+x+'" y="'+y+'" width="'+(s-3)+'" height="'+(s-3)+'" rx="3" fill="#fff" stroke="#e3e6ea"/>'+tx(x+9.5,y+14,'0',{s:11,f:'#9aa2ad'}):cell(x,y,s-3,v)})});
+ WT.forEach(function(q,r){q.forEach(function(v,c){var x=10+c*s,y=8+r*s;h+=set[r*CL+c]?'<rect x="'+x+'" y="'+y+'" width="'+(s-3)+'" height="'+(s-3)+'" rx="3" fill="#fff" stroke="#e3e6ea"/>'+tx(x+9.5,y+14,'0',{s:11,f:MU}):cell(x,y,s-3,v)})});
  return grid(h,'Still 8 rows and 12 columns',n*8+' of 96 weights are now 0',n*8+' of 96 weights set to zero')+cap('Stronger color means a bigger weight, above or below zero. The weakest are set to 0.')}
 function neurons(n){var sc=[],h='',s=22,x=10,c;for(c=0;c<CL;c++){sc[c]=0;for(var r=0;r<RW;r++)sc[c]+=Math.abs(WT[r][c])}var out=low(sc,n);
  for(c=0;c<CL;c++){if(out.indexOf(c)>=0)continue;for(r=0;r<RW;r++)h+=cell(x,8+r*s,s-3,WT[r][c]);x+=s}
@@ -26,22 +26,21 @@ function cost(s){var q=0;s.forEach(function(i){s.forEach(function(j){q+=F[i][j]}
 function hopeSet(n){var best=null,bc=Infinity;(function go(at,s){if(s.length===n){var q=cost(s);if(q<bc-1e-9){bc=q;best=s.slice()}return}for(var i=at;i<NE;i++){s.push(i);go(i+1,s);s.pop()}})(0,[]);return best}
 var memo={};function removed(kind,n){var k=kind+n;return memo[k]=memo[k]||(kind==='freq'?low(USE,n):kind==='hope'?hopeSet(n):low(ADD,n))}
 function mark(x,y,w,frac,col,off){return'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="7" rx="2" fill="#e9edf2"/><rect x="'+x+'" y="'+y+'" width="'+Math.max(2,w*frac).toFixed(1)+'" height="7" rx="2" fill="'+(off?OFF:col)+'"/>'}
-function near(x,out){var b=-1,d=99;for(var e=0;e<NE;e++)if(out.indexOf(e)<0&&Math.abs(e-x)<d){d=Math.abs(e-x);b=e}return b}
 function which(kind,n){var out=removed(kind,n),reap=removed('reap',n),h='',sm=phone.matches,per=sm?4:6,rows=NE/per,gp=sm?14:24,W=sm?58:88,H=64,G=16,X=function(e){return 6+e%per*(W+gp)},Y=function(e){return 6+Math.floor(e/per)*(H+G)},has=function(e){return out.indexOf(e)>=0},to={},e;
- if(kind==='hope')TEAM.forEach(function(t){var both=has(t[0])&&has(t[1]);h+='<path d="M'+(X(t[0])+W)+' '+(Y(t[0])+H/2)+'h'+gp+'" stroke="'+(both?RD:GR)+'" stroke-width="'+(5+16*F[t[0]][t[1]]).toFixed(1)+'"'+(both?' stroke-dasharray="4 3"':'')+'/>'});
- if(kind==='ream')out.forEach(function(x){var k=near(x,out);(to[k]=to[k]||[]).push(x)});
+ if(kind==='hope')TEAM.forEach(function(t){var both=has(t[0])&&has(t[1]);h+='<path d="M'+(X(t[0])+W)+' '+(Y(t[0])+H/2)+'h'+gp+'" stroke="'+(both?RD:has(t[0])||has(t[1])?OFF:GR)+'" stroke-width="'+(5+16*F[t[0]][t[1]]).toFixed(1)+'"'+(both?' stroke-dasharray="4 3"':'')+'/>'});
+ if(kind==='ream')(function(){var left=out.slice();low(ADD,NE).reverse().forEach(function(k){if(has(k)||!left.length)return;to[k]=left.sort(function(a,b){return Math.abs(a-k)-Math.abs(b-k)}).splice(0,3)})})();
  for(e=0;e<NE;e++){var x=X(e),y=Y(e),jn=to[e];
   if(has(e)){h+=gone(x,y,W,H)+'<rect x="'+(x+W/2-20)+'" y="'+(y+18)+'" width="40" height="26" rx="5" fill="#f3f4f6"/>'+tx(x+W/2,y+36,e+1,{b:1,s:15,f:MU});continue}
   h+=bx(x,y,W,H,{f:jn?'#e1f5ee':'#fff',s:jn?GR:P,w:jn?2.5:1.5});
-  if(jn)h+=tx(x+W/2,y+28,[e].concat(jn).map(function(q){return q+1}).join(' + '),{b:1,s:sm?12.5:15})+tx(x+W/2,y+48,'one blend',{s:12,f:MU});
+  if(jn){var nm=[e].concat(jn).map(function(q){return q+1}),two=sm&&nm.length>2;h+=tx(x+W/2,y+28,two?nm.slice(0,2).join('+'):nm.join('+'),{b:1,s:sm?13:15})+(two?tx(x+W/2,y+48,'+'+nm.slice(2).join('+'),{b:1,s:13}):tx(x+W/2,y+48,sm?'blend':'one blend',{s:12,f:MU}))}
   else h+=tx(x+W/2,y+22,e+1,{b:1,s:15})+(kind==='freq'||kind==='reap'?mark(x+9,y+32,W-18,USE[e]/14,'#185fa5',kind==='reap'):'')+mark(x+9,y+46,W-18,ADD[e]/.71,P,kind==='freq')}
  var only=function(a,b){return a.filter(function(x){return b.indexOf(x)<0})},c='Nothing removed yet.';
  if(n&&kind==='freq')c='Removed: '+list(out)+'. '+(has(5)?'Expert 6 is gone, though it adds more than any other when it\'s picked.':'It\'s picked least often.');
  if(n&&kind==='reap')c='Removed: '+list(out)+'. '+(n>1?'They add the least when they\'re picked. Being picked often doesn\'t save 3 and 4.':'It adds the least when it\'s picked. Being picked often doesn\'t save it.');
  if(n&&kind==='hope')c='Removed: '+list(out)+'. '+(only(out,reap).length?'Unlike REAP, it keeps '+list(only(reap,out))+' and removes '+list(only(out,reap))+'. Counting the pairs, the cost is '+cost(out).toFixed(2)+' instead of '+cost(reap).toFixed(2)+'.':'The same as REAP. There are no pairs to break yet.');
- if(n&&kind==='ream')c=list(out)+(n>1?' are no longer separate. Each is':' is no longer separate. It\'s')+' combined with a similar expert that stays. Here, similar ones have nearby numbers.';
- var k={freq:[['#185fa5','How often it\'s picked'],[OFF,'How much it adds when picked']],reap:[[OFF,'How often it\'s picked'],[P,'How much it adds when picked']],hope:[[P,'How much it adds when picked'],[GR,'Works as a pair (thicker is stronger)'],[RD,'Both removed']],ream:[[P,'How much it adds when picked'],[GR,'Combined']]}[kind];
- return svg(per*(W+gp)+12-gp,12+rows*H+(rows-1)*G,h,c)+'<p class="vcap pkey">'+k.map(function(q){return'<span><i style="background:'+q[0]+'"></i>'+q[1]+'</span>'}).join('')+'</p>'+cap(c+' Made-up numbers.')}
+ if(n&&kind==='ream')c=list(out)+(n>1?' are':' is')+' no longer separate. Up to three are blended into each of the most important experts. Here, similar ones have nearby numbers. Real groups can be bigger.';
+ var k={freq:[['#185fa5','Top bar: how often it\'s picked'],[OFF,'Bottom bar: how much it adds when picked']],reap:[[OFF,'Top bar: how often it\'s picked'],[P,'Bottom bar: how much it adds when picked']],hope:[[P,'How much it adds when picked'],[GR,'Works as a pair (thicker is stronger)'],[RD,'Both removed']],ream:[[P,'How much it adds when picked'],[GR,'Combined']]}[kind];
+ return svg(per*(W+gp)+12-gp,12+rows*H+(rows-1)*G,h,ADD.map(function(v,i){return'Expert '+(i+1)+': picked '+USE[i]+' times, adds '+v+(has(i)?', removed':'')}).join('. '))+'<p class="vcap pkey">'+k.map(function(q){return'<span><i style="background:'+q[0]+'"></i>'+q[1]+'</span>'}).join('')+'</p>'+cap(c+' Made-up numbers.')}
 function pool(n){var h='',E=24,k=2*n,per=phone.matches?6:12,out=low(USE.concat(ADD.map(function(x){return x*20+1})),k),s=44;for(var e=0;e<E;e++){var x=6+e%per*(s+5),y=6+Math.floor(e/per)*(s+5);h+=out.indexOf(e)>=0?gone(x,y,s,s):bx(x,y,s,s,{f:KEEP,s:P})+tx(x+s/2,y+s/2+5,e+1,{s:13})}
  return svg(6+per*(s+5),6+E/per*(s+5),h,k+' of 24 experts removed')+'<div class="vbars"><div class="me"><b>Memory for experts</b><span><i style="width:'+(100*(E-k)/E)+'%"></i></span><em>'+Math.round(100*(E-k)/E)+'%</em></div><div class="me"><b>Work per token</b><span><i style="width:100%"></i></span><em>100%</em></div></div>'+cap('A token uses 4 experts, however many are left. So memory goes down, but the work stays the same.')}
 // ---------- example texts: a small made-up layer, really calculated ----------
@@ -61,5 +60,46 @@ function examples(n){var L=layer(),k=2*n;
  return'<div class="pex">'+['Only code','Only chat','Half code, half chat'].map(function(t,i){var out=low(L.S[i],k);return'<div><b>'+t+'</b>'+['Code','Chat'].map(function(q,j){var v=k?L.off(out,j):0;return'<div class="vb1"><span class="pl">'+q+'</span><span><i style="width:'+Math.min(100,100*v).toFixed(0)+'%;background:'+(v>.5?RD:v>.25?'#d8884f':'#1d9e75')+'"></i></span><em>'+Math.round(100*v)+'%</em></div>'}).join('')+'</div>'}).join('')+'</div>'+cap((k?'After removing '+k+' of 24 experts with REAP. ':'Nothing removed yet. ')+'Each box used different example texts. The bars show how far off the layer\'s output is for new text of each kind. Shorter is better. Worked out on a small made-up layer.')}
 var K={weights:weights,neurons:neurons,layers:layers,pool:pool,examples:examples};
 V.add('pruning',4,function(kind,n){return K[kind]?K[kind](n):which(kind,n)},[0,6,'Remove',function(n){return n?Math.round(100*n/12)+'%':'Nothing'}]);
-phone.addEventListener('change',function(){V.draw('pruning')});
+// ---------- specializing: a small made-up model, really trained ----------
+var O=8,I=12,STEPS=20,TR=null;
+function trained(){if(TR)return TR;var W0=[],Wn=[],r,c;
+ function N(a,b,q){return(R(a+97,b,q)+R(a+97,b,q+101)+R(a+97,b,q+202)-1.5)*1.63}
+ for(r=0;r<O;r++){W0[r]=[];Wn[r]=[];for(c=0;c<I;c++){W0[r][c]=.6*N(r,c,31);var d=.05*N(r,c,32);for(var k=0;k<2;k++)d+=[.6,.5][k]*N(r,k,33)*N(c,k,34);Wn[r][c]=W0[r][c]+d}}
+ function x(i,old){var v=[];for(var c=0;c<I;c++)v[c]=N(i+(old?9000:0),c,35)*(old?1:c<6?1.1:.12);return v}
+ function mul(W,v){return W.map(function(q){return q.reduce(function(s,w,c){return s+w*v[c]},0)})}
+ function set(from,n,old,W){var o=[];for(var i=0;i<n;i++){var v=x(from+i,old);o.push([v,mul(W,v)])}return o}
+ function off(W,S){var a=0,b=0;S.forEach(function(e){mul(W,e[0]).forEach(function(y,r){a+=(y-e[1][r])*(y-e[1][r]);b+=e[1][r]*e[1][r]})});return Math.sqrt(a/b)}
+ function grad(W,S){var G=W.map(function(q){return q.map(function(){return 0})});S.forEach(function(e){mul(W,e[0]).forEach(function(y,r){var d=(y-e[1][r])/S.length;for(var c=0;c<I;c++)G[r][c]+=d*e[0][c]})});return G}
+ var nw=set(0,40,0,Wn),old=set(0,40,1,W0),nt=set(500,60,0,Wn),ot=set(500,60,1,W0);
+ function round(W){return W.map(function(q){var m=Math.max.apply(null,q.map(Math.abs));return q.map(function(w){return Math.round(w/m*7)/7*m})})}
+ function run(B,S,rank){var W=B,L,U,out=[],r,k,c;if(rank){L=[];U=[];for(r=0;r<O;r++){L[r]=[];for(k=0;k<rank;k++)L[r][k]=0}for(k=0;k<rank;k++){U[k]=[];for(c=0;c<I;c++)U[k][c]=.35*N(k,c,40)}}
+  for(var t=0;t<=STEPS;t++){out.push({W:W,L:L,U:U,n:off(W,nt),o:off(W,ot)});var G=grad(W,S);
+   if(!rank){W=W.map(function(q,r){return q.map(function(w,c){return w-.16*G[r][c]})});continue}
+   var gl=L.map(function(q,r){return q.map(function(_,k){return G[r].reduce(function(s,g,c){return s+g*U[k][c]},0)})}),gu=U.map(function(q,k){return q.map(function(_,c){return G.reduce(function(s,g,r){return s+g[c]*L[r][k]},0)})});
+   L=L.map(function(q,r){return q.map(function(v,k){return v-.22*gl[r][k]})});U=U.map(function(q,k){return q.map(function(v,c){return v-.22*gu[k][c]})});
+   W=B.map(function(q,r){return q.map(function(w,c){return U.reduce(function(s,u,k){return s+L[r][k]*u[c]},w)})})}
+  return out}
+ return TR={W0:W0,W4:round(W0),full:run(W0,nw,0),lora:run(W0,nw,2),qlora:run(round(W0),nw,2),mix:run(W0,nw.concat(old),0)}}
+function tiles(x,y,M,s,on){var h='';M.forEach(function(q,r){q.forEach(function(v,c){var a=Math.tanh(Math.abs(v)*1.2);h+='<rect x="'+(x+c*s)+'" y="'+(y+r*s)+'" width="'+(s-3)+'" height="'+(s-3)+'" rx="2.5" fill="'+(v<0?'rgba(24,95,165,':'rgba(153,60,29,')+(.05+.9*a).toFixed(2)+')" stroke="'+(on?P:'rgba(0,0,0,.12)')+'" stroke-width="'+(on?1.8:1)+'"/>'})});return h}
+function offBars(q,both){return'<div class="voff">'+[['New subject',q.n],['Old skills',q.o]].slice(0,both?2:1).map(function(x){return'<div class="vb1"><span class="pl">'+x[0]+'</span><span><i style="width:'+Math.min(100,100*x[1]).toFixed(0)+'%;background:'+(x[1]>.35?RD:x[1]>.2?'#d8884f':'#1d9e75')+'"></i></span><em>'+Math.round(100*x[1])+'%</em></div>'}).join('')+'</div>'}
+var HOW='Bars show how far off the model is on examples it never trained on. Shorter is better.';
+function model(kind,t){var T=trained(),q=T[kind][t],sm=phone.matches,s=sm?19:21,h='',w,H;
+ if(kind==='full'){w=I*s+8;H=O*s+26;h=tx(4,14,'All 96 weights are trained',{a:'start',s:12.5,f:MU})+tiles(4,22,q.W,s,true)}
+ else{var bx0=4,ax=bx0+I*s+30,gy=22,base=kind==='qlora'?T.W4:T.W0;
+  if(sm){w=(I+2)*s+22;H=2*O*s+58;h=tx(4,14,(kind==='qlora'?'Rounded':'Original')+' weights, not trained',{a:'start',s:12.5,f:MU})+tiles(4,gy,base,s)+tx(4,gy+O*s+22,'Adapter: 40 numbers, trained',{a:'start',s:12.5,f:P,b:1})+tiles(4,gy+O*s+32,q.L,s,true)+tiles(4+2*s+14,gy+O*s+32,q.U,s,true)}
+  else{w=ax+2*s+14+I*s+8;H=O*s+26;h=tx(4,14,(kind==='qlora'?'Rounded':'Original')+' weights, not trained',{a:'start',s:12.5,f:MU})+tiles(bx0,gy,base,s)+tx(ax-17,gy+O*s/2+4,'+',{s:20,b:1})+tx(ax,14,'Adapter: 40 numbers, trained',{a:'start',s:12.5,f:P,b:1})+tiles(ax,gy,q.L,s,true)+tiles(ax+2*s+14,gy,q.U,s,true)}}
+ var c={full:'After '+t+' training step'+(t===1?'':'s')+'. '+HOW,lora:'After '+t+' training step'+(t===1?'':'s')+'. '+HOW+' By the end, it learns almost as much as full fine-tuning. In real models the saving is far bigger. For a grid of 4,096 by 4,096, a typical adapter has less than 1% as many numbers.',qlora:'After '+t+' training step'+(t===1?'':'s')+'. '+HOW+' The rounded weights never change. Only the adapter does.'}[kind];
+ return'<div style="max-width:'+(kind==='full'&&!sm?430:820)+'px">'+svg(w,H,h,c)+'</div>'+offBars(q)+cap(c)}
+function forget(t){var T=trained();return'<div class="pex two2">'+[['Only new examples',T.full],['Old and new examples mixed',T.mix]].map(function(x){return'<div><b>'+x[0]+'</b>'+offBars(x[1][t],true)+'</div>'}).join('')+'</div>'+cap('After '+t+' training step'+(t===1?'':'s')+'. '+HOW+' Mixing keeps more of the old skills. In this tiny model, both jobs fight over the same few weights, so the new subject suffers. Real models have far more room.')}
+function flow(a){return'<div class="wf">'+a.map(function(x,i){return(i?'<i aria-hidden="true"></i>':'')+'<div class="'+(x[2]||'')+'"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join('')+'</div>'}
+function learn(a){return'<p class="lrn">'+a.map(function(x){return'<span class="'+(x[1]?'on':'')+'">'+x[0]+'</span>'}).join('')+'</p>'}
+var ST={
+ prompt:function(){return flow([['Prompt','&ldquo;Answer in one polite line. Example: &hellip; Where is my parcel?&rdquo;'],['Same model','Nothing changed','same'],['Answer','&ldquo;It should arrive tomorrow. Thank you for waiting!&rdquo;']])+cap('All the help is in the prompt.')},
+ rag:function(){return flow([['Question','&ldquo;Can I return shoes after a month?&rdquo;'],['Search','Finds a page in the shop\'s rules: &ldquo;Returns: up to 60 days&rdquo;','find'],['Same model','Gets the question and the page','same'],['Answer','&ldquo;Yes, you have 60 days.&rdquo;']])+cap('The fact comes from the page, not from the model\'s memory.')},
+ tune:function(){return flow([['Examples','Hundreds of questions with good answers'],['Training','Changes the weights','find'],['Changed model','Has learned the style','chg'],['Answer','&ldquo;It should arrive tomorrow. Thank you for waiting!&rdquo;']])+cap('The help is now in the model, so the question alone is enough.')},
+ cpt:function(){return learn('The|judge|set|aside|the|ruling|because|the|notice|was|late|.'.split('|').map(function(x,i){return[x,i]}))+cap('Green tokens are the ones the model learns from: every token except the first.')},
+ sft:function(){return learn([['Question:',0],['What',0],['does',0],['&ldquo;set',0],['aside&rdquo;',0],['mean?',0],['Answer:',0],['To',1],['cancel',1],['a',1],['ruling',1],['.',1]])+cap('Green tokens are the ones the model learns from: only the answer.')},
+ rl:function(){return'<p class="vh2">Question: What is 12 &times; 12?</p><div class="rl">'+[['144',1],['124',0],['It\'s 144.',1]].map(function(x){return'<div class="'+(x[1]?'ok':'no')+'"><b>'+x[0]+'</b><span>'+(x[1]?'&#10003; Score 1: make this more likely':'&#10007; Score 0: make this less likely')+'</span></div>'}).join('')+'</div>'+cap('The model wrote all three. A program checks whether the number is right.')}};
+V.add('specializing',8,function(kind,t){return ST[kind]?ST[kind]():kind==='forget'?forget(t):model(kind,t)},[0,STEPS,'Steps',function(t){return t+' of '+STEPS}]);
+phone.addEventListener('change',function(){V.draw('pruning');V.draw('specializing')});
 })();
