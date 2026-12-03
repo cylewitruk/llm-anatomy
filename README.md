@@ -41,6 +41,7 @@ python3 src/check_models.py
 | `src/text_page.py`, `src/flow.js`, `src/flow.css` | The page about text going in and out |
 | `src/tokenizer.py`, `src/tokenizer_samples.txt` | Trains the small tokenizer on that page |
 | `src/glossary.py` | Glossary terms |
+| `src/terms.py` | Links terms to the page that explains them, or shows their glossary entry as a tip |
 | `src/choices.js`, `src/choices.css` | Pictures on the design choice pages |
 | `src/sim.js`, `src/sim.css` | The simulator |
 | `src/models.py` | Turns `models.json` into tables, choices and simulator settings |

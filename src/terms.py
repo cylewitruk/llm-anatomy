@@ -1,0 +1,114 @@
+"""Links terms to where they're explained: the part of the guide about them, or the glossary, which also shows as a tip."""
+import html
+import re
+
+from glossary import G
+
+# Words (regex) -> where they're explained. The glossary page links to its own entries instead.
+GUIDE = {
+    r"full attention|full(?= (?:one|layers?)\b)": "attention-full-attention", r"sliding[- ]window(?: attention)?s?|[\d,]+-token (?:sliding )?window": "attention-sliding-window-attention",
+    r"chunked attention": "attention-chunked-attention", r"sparse attention|sparse(?= layers?\b)": "attention-sparse-attention",
+    r"linear attention|linear(?= layers?\b| and full\b)|Kimi Delta Attention(?: \(KDA\))?|KDA|Gated DeltaNet": "attention-linear-attention",
+    r"compressed attention|CSA|HCA": "attention-compressed-attention",
+    r"state space models?|state space|SSM|Mamba(?! \d)": "attention-state-space-model", r"attention": "attention",
+    r"KV caches?": "memory", r"multi-head attention|MHA": "memory-multi-head-attention",
+    r"grouped-query attention|GQA|multi-query attention|MQA": "memory-grouped-query-attention",
+    r"multi-head latent attention|MLA": "memory-multi-head-latent-attention", r"recurrent state": "memory-recurrent-state",
+    r"[Dd]ense FFNs?": "thinking-dense-ffn", r"FFNs?|MLP|feed-forward networks?": "thinking", r"MoE with a shared expert|shared experts?": "thinking-moe-with-a-shared-expert",
+    r"[Mm]ixture of experts(?: \(MoE\))?|MoE|experts?": "thinking-mixture-of-experts", r"hash routing": "thinking-hash-routing", r"[Ll]atent ?MoE": "thinking-latent-moe",
+    r"rotary embeddings|RoPE": "position-rotary-embeddings", r"RoPE scaling|YaRN": "position-rope-scaling", r"[Nn]o positional encoding(?: \(NoPE\))?|NoPE": "position-no-positional-encoding",
+    r"positional encoding": "position", r"residual (?:streams?|connections?)": "shortcuts", r"hyper-connections": "shortcuts-hyper-connections",
+    r"speculative decoding": "guessing", r"[Mm]ulti-token prediction(?: \(MTP\))?|MTP": "guessing-multi-token-prediction", r"draft models?": "guessing-draft-model", r"block drafting": "guessing-block-drafting", r"prompt lookup": "guessing-prompt-lookup",
+    r"quantization|quantized": "bits", r"tokenization|tokenizers?": "t-tokens", r"token IDs?|embeddings?": "t-ids", r"logits?": "t-scores", r"chat templates?": "t-chat",
+    r"tokens?": "g-token", r"layers?": "g-layer", r"context windows?": "g-context-window", r"hidden size": "g-hidden-size", r"quer(?:y|ies), keys? and values?|keys? and values?": "g-query-key-and-value", r"attention heads?": "g-attention-head",
+    r"routers?": "g-router", r"softmax": "g-softmax", r"sampling": "g-sampling", r"vocabulary": "g-vocabulary", r"forward pass(?:es)?": "g-forward-pass", r"pruning": "g-pruning", r"special tokens?": "g-special-token", r"stop tokens?": "g-stop-token", r"greedy decoding": "g-greedy-decoding", r"parameters": "g-parameters", r"prefill": "g-prefill",
+}
+# Short labels in model tables and layer keys
+LABEL = {r"full": "attention-full-attention", r"(?:sliding )?window": "attention-sliding-window-attention", r"chunked": "attention-chunked-attention", r"sparse": "attention-sparse-attention", r"linear": "attention-linear-attention", r"state space": "attention-state-space-model", r"compressed": "attention-compressed-attention", r"state": "memory-recurrent-state"}
+BASIC = {"attention", "thinking-mixture-of-experts", "g-token", "g-layer"}   # everywhere, so linked once per page
+LEAVE = {"Token", "Layer", "Prompt", "Training, validation and test sets", "Precision and recall"}   # glossary entries whose words are too common to link in the glossary
+
+VOID = {"br", "hr", "img", "input", "meta", "link"}
+OFF = {"a", "button", "h1", "h2", "h3", "label", "select", "noscript", "script", "style", "svg", "code", "textarea", "dt", "summary"}   # no links inside these
+
+slug = lambda t: "g-" + re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")
+
+
+def rule(words):
+    """Words with capitals must match exactly. The rest may start with one."""
+    return words if re.search(r"[A-Z]", words) or not words[0].isalpha() else f"[{words[0].upper()}{words[0]}]{words[1:]}"
+
+
+def glossary_words():
+    """Glossary words (regex) -> entry id."""
+    out = {r"quer(?:y|ies), keys? and values?|keys? and values?": "g-query-key-and-value", r"weights?": "g-parameters", r"heads?": "g-attention-head", r"quantized": "g-quantization"}
+    for _, _, rows in G:
+        for name, aka, _, _ in rows:
+            if name in LEAVE or name.startswith("Query"): continue
+            for w in re.split(r", | and ", name) + [x for x in aka.split(", ") if x and (" " in x or not x.islower())]:
+                w = re.escape(w if re.search(r"[A-Z]", w[1:]) else w.lower())
+                out[w + ("" if w[-1] == "s" else "s?")] = slug(name)
+    return out
+
+
+def compile_rules(rules):
+    """One regex, longest words first, and the ids in group order."""
+    rows = sorted(((rule(w), i) for k, i in rules.items() for w in alternatives(k)), key=lambda r: -len(r[0]))
+    return re.compile(r"(?<![\w-])(?:" + "|".join(f"({w})" for w, _ in rows) + r")(?![\w-])"), [i for _, i in rows]
+
+
+def alternatives(k):
+    """Splits a regex at its outer | signs."""
+    out, depth, cur = [], 0, ""
+    for c in k:
+        depth += (c == "(") - (c == ")")
+        if c == "|" and not depth: out.append(cur); cur = ""
+        else: cur += c
+    return out + [cur]
+
+
+def for_scripts(page, where, href):
+    """The same rules for text that a script writes: kind -> [regex, links]."""
+    out = {}
+    for kind, (rx, ids) in (("text", TEXT), ("label", SHORT)):
+        out[kind] = [rx.pattern.replace(r"(?<![\w-])", r"(^|[^\w-])", 1), ["" if i in ("g-token", "g-layer") and kind == "text" or where[i] == page else href(i) for i in ids], [TIP.get(i, 0) for i in ids]]
+    return out
+
+
+TIP = {slug(t[0]): (t[0], t[2]) for g in G for t in g[2]}   # glossary entry id -> its name and meaning
+TEXT, GLOSS, SHORT = compile_rules(GUIDE), compile_rules(glossary_words()), compile_rules({**GUIDE, **LABEL})
+
+
+def link(body, page, where):
+    """Adds links to one page. A term is linked once per heading, table row, pop-up or glossary entry, and never to the page it's on."""
+    gloss, stack, seen, basic, entry, out = page == "glossary", [], set(), set(), None, []
+    for bit in re.split(r"(<[^>]+>)", body):
+        if bit.startswith("<"):
+            out.append(bit); tag = re.match(r"</?([\w-]+)", bit)
+            if not tag: continue
+            t = tag.group(1)
+            if bit.startswith("</"):
+                while stack and stack.pop()[0] != t: pass
+                continue
+            cls = (re.search(r'class="([^"]*)"', bit) or [None, ""])[1].split(); id_ = (re.search(r'\sid="([^"]*)"', bit) or [None, ""])[1]
+            if t in ("h2", "h3", "tr", "section") or "gi" in cls or "pop" in cls: seen = set()
+            if "gi" in cls or "pop" in cls or "ch" in cls: entry = id_
+            if "pop" in cls: basic = set()
+            if t not in VOID and not bit.endswith("/>"): stack.append((t, cls))
+            continue
+        if not bit.strip() or any(t in OFF or "bx" in c for t, c in stack): out.append(bit); continue
+        short = any(t in ("td", "th") and any("mt" in d for _, d in stack) or "k" in c or "stack" in c for t, c in stack)
+        own = entry.split("-")[1] if page == "choices" and entry else page   # on the design choices page, a part or pop-up doesn't link to itself
+        rx, ids = GLOSS if gloss else SHORT if short else TEXT
+
+        def sub(m):
+            i = ids[m.lastindex - 1]
+            key = m.group(0) if m.group(0).isupper() else i
+            if i == entry or key in seen or not short and i in basic or not gloss and where[i] == own: return m.group(0)
+            seen.add(key)
+            if i in BASIC: basic.add(i)
+            tip = f' data-term="{html.escape(TIP[i][0])}" data-tip="{html.escape(TIP[i][1])}"' if i in TIP else ""
+            return f'<a class="tm" href="#{i}"{tip}>{m.group(0)}</a>'
+        out.append(rx.sub(sub, bit))
+    return "".join(out)
+

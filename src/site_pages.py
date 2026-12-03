@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from guide_data import CHOICES
 from models import FAM, RAW, ROOT
+import terms
 
 SITE = "https://cylewitruk.github.io/llm-anatomy/"
 REPO = "https://github.com/cylewitruk/llm-anatomy"
@@ -47,6 +48,9 @@ def anchors(pages):
     return {i: p for p, body in pages.items() for i in re.findall(r'\sid="([^"]+)"', body)}
 
 
+def away(i, where, base): return base + URL[i] if i in URL else f"{base}{URL[where[i]]}#{i}"
+
+
 def relink(text, page, where, base):
     """Turns the one-file links (#id) into links between pages."""
     def href(m):
@@ -55,7 +59,7 @@ def relink(text, page, where, base):
         if run: new = f"{base}{URL['simulator']}#model={quote(run.group(1))}"
         elif i in URL: new = base + URL[i] or "./"
         elif where[i] == page: new = f"#{i}"
-        else: new = f"{base}{URL[where[i]]}#{i}"
+        else: new = away(i, where, base)
         return tag.replace(f'href="#{i}"', f'href="{new}"')
     return re.sub(r'<a\b([^>]*?)href="#([^"]+)"[^>]*>', href, text)
 
@@ -90,9 +94,13 @@ def labels(i, title, desc, names, gloss):
     return "".join(out)
 
 
+def terms_js(page, where, href): return "<script>var TERMS=" + json.dumps(terms.for_scripts(page, where, href), separators=(",", ":")) + "</script>"
+
+
 def write(order, bodies, pops, nav, css, sim_js, choices_js, flow_js, site_js, pick_js, gloss):
     sim_js, choices_js, flow_js, site_js = map(js_ascii, (sim_js, choices_js, flow_js, site_js)); assert css.isascii() and pick_js.isascii()
     pages = {re.search(r'id="([^"]+)"', b).group(1): b for b in bodies}; where = anchors(pages)
+    pages = {i: terms.link(b, i, where) for i, b in pages.items()}; pops = terms.link("".join(pops), "choices", where)
     names = {i: re.search(r'data-t="([^"]+)"', b).group(1) for i, b in pages.items()}; names["home"] = "Start here"
     assert set(pages) == set(URL) == set(META)
     if OUT.exists(): shutil.rmtree(OUT)
@@ -107,9 +115,9 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, flow_js, site_js, p
         cur = f'href="{base + URL[i] or "./"}"'
         menu = relink(nav, i, where, base).replace(cur, cur + ' aria-current="page"', 1)
         body = relink(body, i, where, base).replace('class="page"', 'class="page on"', 1)
-        extra = relink("".join(pops), i, where, base) if i == "choices" else ""
+        extra = relink(pops, i, where, base) if i == "choices" else ""
         js = [f'<script>{pick_js}</script>'] if i == "choices" else []
-        if i == "simulator": js.append(f'<script src="{base}{ver["sim.js"]}"></script>')
+        if i == "simulator": js.append(terms_js(i, where, lambda t: away(t, where, base))); js.append(f'<script src="{base}{ver["sim.js"]}"></script>')
         if i in {c[0] for c in CHOICES}: js.append(f'<script src="{base}{ver["choices.js"]}"></script>')
         if i == "text": js.append(f'<script src="{base}{ver["flow.js"]}"></script>')
         js.append(f'<script src="{base}{ver["site.js"]}"></script>')
@@ -126,4 +134,4 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, flow_js, site_js, p
     (OUT / "404.html").write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | LLM Anatomy</title><meta name="robots" content="noindex">{icons("/llm-anatomy/")}<link rel="stylesheet" href="/llm-anatomy/{ver["style.css"]}"></head><body style="display:block"><main style="margin:0 auto"><h1>Page not found</h1><p class="lead">That page isn\'t here. It may have moved.</p><p><a href="/llm-anatomy/">Go to the start page</a></p></main></body></html>')
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc></url>\n" for u in URL.values()) + "</urlset>\n")
     # One file for offline use, kept out of search results so it doesn't compete with the real pages
-    (OUT / "offline.html").write_text(html_ascii(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Anatomy</title><meta name="robots" content="noindex"><link rel="canonical" href="{SITE}"><style>{css}{ONE_PAGE}</style></head><body class="nojs"><aside><details open><summary>Menu</summary><span class="ttl">LLM Anatomy</span><nav aria-label="Pages">{nav}</nav></details></aside><main>{"".join(bodies)}</main>{"".join(pops)}<script>{pick_js}</script><script>{sim_js}</script><script>{choices_js}</script><script>{flow_js}</script><script>{site_js}</script></body></html>'))
+    (OUT / "offline.html").write_text(html_ascii(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Anatomy</title><meta name="robots" content="noindex"><link rel="canonical" href="{SITE}"><style>{css}{ONE_PAGE}</style></head><body class="nojs"><aside><details open><summary>Menu</summary><span class="ttl">LLM Anatomy</span><nav aria-label="Pages">{nav}</nav></details></aside><main>{"".join(pages.values())}</main>{pops}<script>{pick_js}</script>{terms_js("simulator", where, "#".__add__)}<script>{sim_js}</script><script>{choices_js}</script><script>{flow_js}</script><script>{site_js}</script></body></html>'))
