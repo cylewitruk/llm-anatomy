@@ -12,6 +12,7 @@ from models import FAM, RAW, ROOT
 SITE = "https://cylewitruk.github.io/llm-anatomy/"
 REPO = "https://github.com/cylewitruk/llm-anatomy"
 OUT = ROOT / "docs"
+GOOGLE = "mk9vYAqN0zS9JgwKWqL_n0exmOSY9YeMTNSWG8NvEZU"   # proves to Google Search Console who owns the site
 N = len(RAW)
 URL = {"home": "", "glossary": "glossary/", "choices": "design-choices/", "simulator": "simulator/", "families": "models/", "compare": "compare/", "sources": "sources/",
        "attention": "attention/", "memory": "kv-cache/", "thinking": "feed-forward-network/", "position": "positional-encoding/", "shortcuts": "residual-connections/", "guessing": "speculative-decoding/", "bits": "quantization/",
@@ -105,6 +106,7 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, site_js, pick_js, g
             old = '<script>(function(){var h=location.hash.slice(1),m=' + json.dumps(m, separators=(",", ":")) + ';if(/^(g|gt)-/.test(h))location.replace("glossary/#"+h);else if(h==="glossary")location.replace("glossary/");else if(m[h]!=null)location.replace(m[h])})()</script>'
         head = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{old}<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}">'
                 f'<meta property="og:site_name" content="LLM Anatomy"><meta property="og:type" content="{"website" if i == "home" else "article"}"><meta property="og:title" content="{e(t)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="LLM Anatomy: how large language models are built"><meta name="twitter:card" content="summary_large_image">'
+                + (f'<meta name="google-site-verification" content="{GOOGLE}">' if i == "home" else "") +
                 f'{icons(base)}{labels(i, t, desc, names, gloss)}<link rel="stylesheet" href="{base}{ver["style.css"]}"></head>')
         page = f'{head}<body class="nojs"><aside><details open><summary>&#9776; {names[i]}</summary><a class="ttl" href="{base or "./"}">LLM Anatomy</a><nav aria-label="Pages">{menu}</nav></details></aside><main>{body}</main>{extra}{"".join(js)}</body></html>'
         (OUT / URL[i]).mkdir(parents=True, exist_ok=True); (OUT / URL[i] / "index.html").write_text(page)
