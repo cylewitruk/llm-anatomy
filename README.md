@@ -9,6 +9,7 @@ An interactive, plain-language guide to how large language models are built. Exp
 - **Tokenization and text generation:** how text becomes tokens and numbers, and how numbers become text. It has a working tokenizer to try.
 - **Glossary:** common terms in plain words.
 - **Design choices:** how each part of a model works, with pictures you can play with.
+- **Pruning:** how parts of a model can be removed to make it smaller.
 - **Model simulator:** follow a sentence through a model, step by step.
 - **Model families:** 35 models in 11 families, and what makes them different.
 
@@ -43,6 +44,7 @@ python3 src/check_models.py
 | `src/glossary.py` | Glossary terms |
 | `src/terms.py` | Links terms to the page that explains them, or shows their glossary entry as a tip |
 | `src/choices.js`, `src/choices.css` | Pictures on the design choice pages |
+| `src/adapt_data.py`, `src/adapt.js` | Text and pictures for the pages about changing a finished model |
 | `src/sim.js`, `src/sim.css` | The simulator |
 | `src/models.py` | Turns `models.json` into tables, choices and simulator settings |
 | `src/check_models.py` | Compares `models.json` with the published settings |

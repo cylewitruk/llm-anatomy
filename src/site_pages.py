@@ -6,6 +6,7 @@ import re
 import shutil
 from urllib.parse import quote
 
+from adapt_data import ADAPT
 from guide_data import CHOICES
 from models import FAM, RAW, ROOT
 import terms
@@ -18,7 +19,7 @@ ONE_PAGE = "@supports selector(:has(a)){.nojs .page{display:none}.nojs .page:tar
 GOOGLE = "mk9vYAqN0zS9JgwKWqL_n0exmOSY9YeMTNSWG8NvEZU"   # proves to Google Search Console who owns the site
 N = len(RAW)
 URL = {"home": "", "text": "how-llms-work/", "glossary": "glossary/", "choices": "design-choices/", "simulator": "simulator/", "families": "models/", "compare": "compare/", "sources": "sources/",
-       "attention": "attention/", "memory": "kv-cache/", "thinking": "feed-forward-network/", "position": "positional-encoding/", "shortcuts": "residual-connections/", "guessing": "speculative-decoding/", "bits": "quantization/",
+       "attention": "attention/", "memory": "kv-cache/", "thinking": "feed-forward-network/", "position": "positional-encoding/", "shortcuts": "residual-connections/", "guessing": "speculative-decoding/", "bits": "quantization/", "pruning": "pruning/",
        **{f[0]: f"models/{f[0]}/" for f in FAM}}
 # Page -> (title, description) for search engines and link previews
 META = {
@@ -33,6 +34,7 @@ META = {
     "shortcuts": ("Residual connections and hyper-connections explained", "Why large language models need residual connections, what the residual stream is, and how hyper-connections use several streams, with interactive pictures."),
     "guessing": ("Speculative decoding explained: MTP, draft models", "How speculative decoding makes language models write faster, with interactive pictures of multi-token prediction, draft models, block drafting and prompt lookup."),
     "bits": ("LLM quantization explained: 16-bit to 2-bit", "What precision and quantization mean for large language models. See how 16-bit, 8-bit, 4-bit and 2-bit numbers are rounded, and how much memory each one saves."),
+    "pruning": ("LLM pruning explained: weights, layers and experts", "How pruning makes a language model smaller. Interactive pictures of weight, neuron, layer and expert pruning, and of REAP, HOPE and expert merging (REAM)."),
     "simulator": ("LLM simulator: step through a language model", f"Follow a sentence through a language model step by step. See tokens, attention, the KV cache, experts and the residual stream change, for {N} open models."),
     "families": ("Open LLM families: Llama, Qwen, DeepSeek and more", f"What makes each open model family different: {', '.join(f[1] for f in FAM[:6])} and more. See the layers, attention and experts of {N} models."),
     "compare": (f"Compare {N} open LLM architectures", f"One searchable table of {N} open language models: layers, attention type, KV cache, experts, context window and multi-token prediction."),
@@ -97,8 +99,8 @@ def labels(i, title, desc, names, gloss):
 def terms_js(page, where, href): return "<script>var TERMS=" + json.dumps(terms.for_scripts(page, where, href), separators=(",", ":")) + "</script>"
 
 
-def write(order, bodies, pops, nav, css, sim_js, choices_js, flow_js, site_js, pick_js, gloss):
-    sim_js, choices_js, flow_js, site_js = map(js_ascii, (sim_js, choices_js, flow_js, site_js)); assert css.isascii() and pick_js.isascii()
+def write(order, bodies, pops, nav, css, sim_js, choices_js, adapt_js, flow_js, site_js, pick_js, gloss):
+    sim_js, choices_js, adapt_js, flow_js, site_js = map(js_ascii, (sim_js, choices_js, adapt_js, flow_js, site_js)); assert css.isascii() and pick_js.isascii()
     pages = {re.search(r'id="([^"]+)"', b).group(1): b for b in bodies}; where = anchors(pages)
     pages = {i: terms.link(b, i, where) for i, b in pages.items()}; pops = terms.link("".join(pops), "choices", where)
     names = {i: re.search(r'data-t="([^"]+)"', b).group(1) for i, b in pages.items()}; names["home"] = "Start here"
@@ -107,7 +109,7 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, flow_js, site_js, p
     (OUT / "assets").mkdir(parents=True); (OUT / ".nojekyll").write_text("")
     for f in sorted((ROOT / "src" / "static").iterdir()): shutil.copy(f, OUT / f.name)
     ver = {}
-    for n, t in (("style.css", css), ("sim.js", sim_js), ("choices.js", choices_js), ("flow.js", flow_js), ("site.js", site_js)):
+    for n, t in (("style.css", css), ("sim.js", sim_js), ("choices.js", choices_js), ("adapt.js", adapt_js), ("flow.js", flow_js), ("site.js", site_js)):
         (OUT / "assets" / n).write_text(t); ver[n] = f"assets/{n}?v={hashlib.sha256(t.encode()).hexdigest()[:8]}"
     def icons(base): return f'<link rel="icon" href="{base}favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="{base}apple-touch-icon.png"><meta name="theme-color" content="#534ab7">'
     for i, body in pages.items():
@@ -118,7 +120,8 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, flow_js, site_js, p
         extra = relink(pops, i, where, base) if i == "choices" else ""
         js = [f'<script>{pick_js}</script>'] if i == "choices" else []
         if i == "simulator": js.append(terms_js(i, where, lambda t: away(t, where, base))); js.append(f'<script src="{base}{ver["sim.js"]}"></script>')
-        if i in {c[0] for c in CHOICES}: js.append(f'<script src="{base}{ver["choices.js"]}"></script>')
+        if i in {c[0] for c in CHOICES} | set(ADAPT): js.append(f'<script src="{base}{ver["choices.js"]}"></script>')
+        if i in ADAPT: js.append(f'<script src="{base}{ver["adapt.js"]}"></script>')
         if i == "text": js.append(f'<script src="{base}{ver["flow.js"]}"></script>')
         js.append(f'<script src="{base}{ver["site.js"]}"></script>')
         old = ""
@@ -134,4 +137,4 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, flow_js, site_js, p
     (OUT / "404.html").write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | LLM Anatomy</title><meta name="robots" content="noindex">{icons("/llm-anatomy/")}<link rel="stylesheet" href="/llm-anatomy/{ver["style.css"]}"></head><body style="display:block"><main style="margin:0 auto"><h1>Page not found</h1><p class="lead">That page isn\'t here. It may have moved.</p><p><a href="/llm-anatomy/">Go to the start page</a></p></main></body></html>')
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc></url>\n" for u in URL.values()) + "</urlset>\n")
     # One file for offline use, kept out of search results so it doesn't compete with the real pages
-    (OUT / "offline.html").write_text(html_ascii(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Anatomy</title><meta name="robots" content="noindex"><link rel="canonical" href="{SITE}"><style>{css}{ONE_PAGE}</style></head><body class="nojs"><aside><details open><summary>Menu</summary><span class="ttl">LLM Anatomy</span><nav aria-label="Pages">{nav}</nav></details></aside><main>{"".join(pages.values())}</main>{pops}<script>{pick_js}</script>{terms_js("simulator", where, "#".__add__)}<script>{sim_js}</script><script>{choices_js}</script><script>{flow_js}</script><script>{site_js}</script></body></html>'))
+    (OUT / "offline.html").write_text(html_ascii(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Anatomy</title><meta name="robots" content="noindex"><link rel="canonical" href="{SITE}"><style>{css}{ONE_PAGE}</style></head><body class="nojs"><aside><details open><summary>Menu</summary><span class="ttl">LLM Anatomy</span><nav aria-label="Pages">{nav}</nav></details></aside><main>{"".join(pages.values())}</main>{pops}<script>{pick_js}</script>{terms_js("simulator", where, "#".__add__)}<script>{sim_js}</script><script>{choices_js}</script><script>{adapt_js}</script><script>{flow_js}</script><script>{site_js}</script></body></html>'))

@@ -97,18 +97,20 @@ function bits(b){var x=S.bits/50-1,y=near(x,b),n=lev(b),h='',i,X=function(v){ret
  return svg(640,110,h,'Rounding at '+b+' bits')+cap(b>=16?'Too fine to see any rounding here. 16-bit numbers are floating point: their marks sit closest together near zero.':(Math.abs(x-y)<.0005?'Off by less than 0.001. ':'Off by '+Math.abs(x-y).toFixed(3)+'. ')+(b===2?'This is simple rounding with three values: −1, 0 and 1.':'This is simple rounding. Real formats also scale each group of numbers.'))+g}
 function patch(b){var h='';for(var r=0;r<5;r++)for(var c=0;c<14;c++){var x=Math.sin(r*.9+c*.55)*.55+(R(r,c,3)-.5)*.8;x=near(Math.max(-1,Math.min(1,x)),b);var a=Math.abs(x);h+='<i style="background:'+(x<0?'rgba(24,95,165,':'rgba(153,60,29,')+(.04+.9*a).toFixed(2)+')"></i>'}return'<div class="vpatch">'+h+'</div>'}
 // ---------- wiring ----------
-var DRAW={attention:attn,memory:mem,thinking:think,position:order,shortcuts:short,guessing:guess,bits:function(k){return bits(+k)}};
+var MORE={},DRAW={attention:attn,memory:mem,thinking:think,position:order,shortcuts:short,guessing:guess,bits:function(k){return bits(+k)}};
 function ctrl(c){var b=document.querySelector('[data-ctrl="'+c+'"] .cbody');if(!b)return;
  if(c==='attention'){b.innerHTML='<div class="vw tkr">'+T.map(function(t,i){return'<button data-q="'+i+'" aria-pressed="'+(i===S.attention)+'">'+t+'</button>'}).join('')+'</div>';return}
  if(c==='thinking'){b.innerHTML='<div class="vw tkr">'+CTX.map(function(t,j){return'<button data-w="'+j+'" aria-pressed="'+(j===S.thinking)+'"><span>'+t+'</span></button>'}).join('')+'</div>';return}
- var r={memory:[14,40,'Text length',function(){return memN().toLocaleString('en-US')+' tokens'}],position:[1,100,'Position',function(){return S.position}],shortcuts:[0,12,'Layers so far',function(){return S.shortcuts}],guessing:[1,8,'Passes so far',function(){return S.guessing}],bits:[0,100,'Number',function(){return(S.bits/50-1).toFixed(3)}]}[c];
- if(!b.firstChild)b.innerHTML='<label>'+r[2]+' <input type="range" min="'+r[0]+'" max="'+r[1]+'" value="'+S[c]+'"><output></output></label>';b.querySelector('output').textContent=r[3]()}
+ var r=MORE[c]||{memory:[14,40,'Text length',function(){return memN().toLocaleString('en-US')+' tokens'}],position:[1,100,'Position',function(){return S.position}],shortcuts:[0,12,'Layers so far',function(){return S.shortcuts}],guessing:[1,8,'Passes so far',function(){return S.guessing}],bits:[0,100,'Number',function(){return(S.bits/50-1).toFixed(3)}]}[c];
+ if(!b.firstChild)b.innerHTML='<label>'+r[2]+' <input type="range" min="'+r[0]+'" max="'+r[1]+'" value="'+S[c]+'"><output></output></label>';b.querySelector('output').textContent=r[3](S[c])}
 // Keeps the chosen button in view when the row scrolls sideways.
 function reveal(c){var k=document.querySelector('[data-ctrl="'+c+'"] .tkr'),b=k&&k.querySelector('[aria-pressed=true]');if(b){var x=b.getBoundingClientRect(),y=k.getBoundingClientRect();k.scrollLeft+=x.left+x.width/2-y.left-y.width/2}}
 function draw(c){ctrl(c);reveal(c);[].forEach.call(document.querySelectorAll('.viz[data-c="'+c+'"]'),function(x){x.innerHTML=DRAW[c](x.dataset.k);if(c==='attention'){var v=x.querySelector('.vs'),g=v.firstChild;v.scrollLeft=(S.attention+.5)/T.length*g.getBoundingClientRect().width-v.clientWidth/2}})}
 function open(){var id=location.hash.slice(1),t=id&&document.getElementById(id),p=t&&t.closest('.page')||document.querySelector('.page.on');if(p&&DRAW[p.id])draw(p.id)}
 function stick(){var c=document.querySelector('.page.on .ctrl');if(c)c.classList.toggle('stuck',c.getBoundingClientRect().top<=(innerWidth<821?46:0)+1)}
 addEventListener('scroll',stick,{passive:true});addEventListener('resize',stick);
+// For pages with their own pictures
+window.VIZ={svg:svg,tx:tx,bx:bx,cap:cap,R:R,draw:draw,add:function(c,start,fn,range){S[c]=start;MORE[c]=range;DRAW[c]=function(k){return fn(k,S[c])};setTimeout(open,0)}};
 setTimeout(open,0);addEventListener('hashchange',function(){setTimeout(open,0)});
 document.addEventListener('input',function(e){var p=e.target.closest&&e.target.closest('[data-ctrl]');if(p){S[p.dataset.ctrl]=+e.target.value;draw(p.dataset.ctrl)}});
 document.addEventListener('click',function(e){var x=e.target.closest&&e.target.closest('.dcp [data-q]');if(x){var kb=x.tagName==='BUTTON';S.attention=+x.dataset.q;draw('attention');if(kb){var y=document.querySelector('.dcp button[data-q="'+S.attention+'"]');if(y)y.focus({preventScroll:true})}return}x=e.target.closest&&e.target.closest('.dcp [data-w]');if(x){S.thinking=+x.dataset.w;draw('thinking');var z=document.querySelector('.dcp [data-w="'+S.thinking+'"]');if(z)z.focus({preventScroll:true})}});
