@@ -6,6 +6,7 @@ An interactive, plain-language guide to how large language models are built. Exp
 
 ## What's inside
 
+- **Tokenization and text generation:** how text becomes tokens and numbers, and how numbers become text. It has a working tokenizer to try.
 - **Glossary:** common terms in plain words.
 - **Design choices:** how each part of a model works, with pictures you can play with.
 - **Model simulator:** follow a sentence through a model, step by step.
@@ -37,6 +38,8 @@ python3 src/check_models.py
 | `models.json` | Every model fact. See [MODELS.md](MODELS.md) |
 | `src/guide_data.py` | The design choices and the list of articles |
 | `src/choice_pages.py` | Text for the design choice pages |
+| `src/text_page.py`, `src/flow.js`, `src/flow.css` | The page about text going in and out |
+| `src/tokenizer.py`, `src/tokenizer_samples.txt` | Trains the small tokenizer on that page |
 | `src/glossary.py` | Glossary terms |
 | `src/choices.js`, `src/choices.css` | Pictures on the design choice pages |
 | `src/sim.js`, `src/sim.css` | The simulator |

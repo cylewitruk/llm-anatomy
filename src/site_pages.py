@@ -12,14 +12,17 @@ from models import FAM, RAW, ROOT
 SITE = "https://cylewitruk.github.io/llm-anatomy/"
 REPO = "https://github.com/cylewitruk/llm-anatomy"
 OUT = ROOT / "docs"
+# Offline file without scripts: still show one page at a time, using only links
+ONE_PAGE = "@supports selector(:has(a)){.nojs .page{display:none}.nojs .page:target,.nojs .page:has(:target),body.nojs:not(:has(.page:target)):not(:has(.page :target)) #home{display:block}}"
 GOOGLE = "mk9vYAqN0zS9JgwKWqL_n0exmOSY9YeMTNSWG8NvEZU"   # proves to Google Search Console who owns the site
 N = len(RAW)
-URL = {"home": "", "glossary": "glossary/", "choices": "design-choices/", "simulator": "simulator/", "families": "models/", "compare": "compare/", "sources": "sources/",
+URL = {"home": "", "text": "how-llms-work/", "glossary": "glossary/", "choices": "design-choices/", "simulator": "simulator/", "families": "models/", "compare": "compare/", "sources": "sources/",
        "attention": "attention/", "memory": "kv-cache/", "thinking": "feed-forward-network/", "position": "positional-encoding/", "shortcuts": "residual-connections/", "guessing": "speculative-decoding/", "bits": "quantization/",
        **{f[0]: f"models/{f[0]}/" for f in FAM}}
 # Page -> (title, description) for search engines and link previews
 META = {
     "home": ("LLM Anatomy: how large language models are built", f"An interactive, plain-language guide to how large language models work inside. Explore attention, KV caches and mixture of experts, and compare {N} open models."),
+    "text": ("How LLMs work: tokenization and text generation", "How a large language model turns your text into tokens and numbers, and its numbers back into text in any language or code. Includes a tokenizer you can try."),
     "glossary": ("LLM glossary: key AI terms in plain words", "Plain-language meanings of common large language model terms, from tokens, embeddings and attention to LoRA, RAG, quantization and speculative decoding."),
     "choices": ("LLM design choices: how model architectures differ", f"Compare the main design choices in large language models, from attention and KV cache to mixture of experts, and see which of {N} open models use each one."),
     "attention": ("Attention in LLMs: full, sliding window, sparse, linear", "How attention works in large language models, with interactive pictures of full, sliding window, chunked, sparse, linear and compressed attention, plus Mamba."),
@@ -57,7 +60,15 @@ def relink(text, page, where, base):
     return re.sub(r'<a\b([^>]*?)href="#([^"]+)"[^>]*>', href, text)
 
 
-def ld(x): return '<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + "</script>"
+def js_ascii(t):
+    """Plain ASCII, so a script works even if a viewer guesses the wrong text encoding."""
+    return re.sub(r"[^\x00-\x7f]", lambda m: "".join(f"\\u{u:04x}" for u in memoryview(m.group(0).encode("utf-16-le")).cast("H")), t)
+
+
+def html_ascii(t): return t.encode("ascii", "xmlcharrefreplace").decode()
+
+
+def ld(x): return '<script type="application/ld+json">' + json.dumps(x, separators=(",", ":")).replace("</", "<\\/") + "</script>"
 
 
 def labels(i, title, desc, names, gloss):
@@ -79,7 +90,8 @@ def labels(i, title, desc, names, gloss):
     return "".join(out)
 
 
-def write(order, bodies, pops, nav, css, sim_js, choices_js, site_js, pick_js, gloss):
+def write(order, bodies, pops, nav, css, sim_js, choices_js, flow_js, site_js, pick_js, gloss):
+    sim_js, choices_js, flow_js, site_js = map(js_ascii, (sim_js, choices_js, flow_js, site_js)); assert css.isascii() and pick_js.isascii()
     pages = {re.search(r'id="([^"]+)"', b).group(1): b for b in bodies}; where = anchors(pages)
     names = {i: re.search(r'data-t="([^"]+)"', b).group(1) for i, b in pages.items()}; names["home"] = "Start here"
     assert set(pages) == set(URL) == set(META)
@@ -87,7 +99,7 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, site_js, pick_js, g
     (OUT / "assets").mkdir(parents=True); (OUT / ".nojekyll").write_text("")
     for f in sorted((ROOT / "src" / "static").iterdir()): shutil.copy(f, OUT / f.name)
     ver = {}
-    for n, t in (("style.css", css), ("sim.js", sim_js), ("choices.js", choices_js), ("site.js", site_js)):
+    for n, t in (("style.css", css), ("sim.js", sim_js), ("choices.js", choices_js), ("flow.js", flow_js), ("site.js", site_js)):
         (OUT / "assets" / n).write_text(t); ver[n] = f"assets/{n}?v={hashlib.sha256(t.encode()).hexdigest()[:8]}"
     def icons(base): return f'<link rel="icon" href="{base}favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="{base}apple-touch-icon.png"><meta name="theme-color" content="#534ab7">'
     for i, body in pages.items():
@@ -99,6 +111,7 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, site_js, pick_js, g
         js = [f'<script>{pick_js}</script>'] if i == "choices" else []
         if i == "simulator": js.append(f'<script src="{base}{ver["sim.js"]}"></script>')
         if i in {c[0] for c in CHOICES}: js.append(f'<script src="{base}{ver["choices.js"]}"></script>')
+        if i == "text": js.append(f'<script src="{base}{ver["flow.js"]}"></script>')
         js.append(f'<script src="{base}{ver["site.js"]}"></script>')
         old = ""
         if i == "home":   # links from when the site was one page
@@ -109,8 +122,8 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, site_js, pick_js, g
                 + (f'<meta name="google-site-verification" content="{GOOGLE}">' if i == "home" else "") +
                 f'{icons(base)}{labels(i, t, desc, names, gloss)}<link rel="stylesheet" href="{base}{ver["style.css"]}"></head>')
         page = f'{head}<body class="nojs"><aside><details open><summary>&#9776; {names[i]}</summary><a class="ttl" href="{base or "./"}">LLM Anatomy</a><nav aria-label="Pages">{menu}</nav></details></aside><main>{body}</main>{extra}{"".join(js)}</body></html>'
-        (OUT / URL[i]).mkdir(parents=True, exist_ok=True); (OUT / URL[i] / "index.html").write_text(page)
+        (OUT / URL[i]).mkdir(parents=True, exist_ok=True); (OUT / URL[i] / "index.html").write_text(html_ascii(page))
     (OUT / "404.html").write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | LLM Anatomy</title><meta name="robots" content="noindex">{icons("/llm-anatomy/")}<link rel="stylesheet" href="/llm-anatomy/{ver["style.css"]}"></head><body style="display:block"><main style="margin:0 auto"><h1>Page not found</h1><p class="lead">That page isn\'t here. It may have moved.</p><p><a href="/llm-anatomy/">Go to the start page</a></p></main></body></html>')
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc></url>\n" for u in URL.values()) + "</urlset>\n")
     # One file for offline use, kept out of search results so it doesn't compete with the real pages
-    (OUT / "offline.html").write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Anatomy</title><meta name="robots" content="noindex"><link rel="canonical" href="{SITE}"><style>{css}</style></head><body class="nojs"><aside><details open><summary>Menu</summary><span class="ttl">LLM Anatomy</span><nav aria-label="Pages">{nav}</nav></details></aside><main>{"".join(bodies)}</main>{"".join(pops)}<script>{pick_js}</script><script>{sim_js}</script><script>{choices_js}</script><script>{site_js}</script></body></html>')
+    (OUT / "offline.html").write_text(html_ascii(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Anatomy</title><meta name="robots" content="noindex"><link rel="canonical" href="{SITE}"><style>{css}{ONE_PAGE}</style></head><body class="nojs"><aside><details open><summary>Menu</summary><span class="ttl">LLM Anatomy</span><nav aria-label="Pages">{nav}</nav></details></aside><main>{"".join(bodies)}</main>{"".join(pops)}<script>{pick_js}</script><script>{sim_js}</script><script>{choices_js}</script><script>{flow_js}</script><script>{site_js}</script></body></html>'))

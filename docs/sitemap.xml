@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://cylewitruk.github.io/llm-anatomy/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/how-llms-work/</loc></url>
   <url><loc>https://cylewitruk.github.io/llm-anatomy/glossary/</loc></url>
   <url><loc>https://cylewitruk.github.io/llm-anatomy/design-choices/</loc></url>
   <url><loc>https://cylewitruk.github.io/llm-anatomy/simulator/</loc></url>
