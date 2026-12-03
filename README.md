@@ -11,7 +11,7 @@ An interactive, plain-language guide to how large language models are built. Exp
 - **Glossary:** common terms in plain words.
 - **Design choices:** how each part of a model works, with pictures you can play with.
 - **Model training:** how a model learns, what it learns from, and how it becomes a helpful assistant.
-- **Adapting a model:** how to make a model better at one subject, how to make it smaller by removing parts, and how a big model can teach a small one.
+- **Adapting a model:** how to make a model better at one subject, how to make it smaller by removing parts, how a big model can teach a small one, and how to blend several models into one.
 - **Model simulator:** follow a sentence through a model, step by step.
 - **Model families:** 35 models in 11 families, and what makes them different.
 
