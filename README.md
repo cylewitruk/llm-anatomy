@@ -1,2 +1,52 @@
-# llm-anatomy
+# LLM Anatomy
+
 An interactive, plain-language guide to how large language models are built. Explore attention, KV caches, mixture of experts, speculative decoding and more with hands-on visuals, compare 35 open models, and step through each one in a simulator.
+
+**Site:** <https://cylewitruk.github.io/llm-anatomy/>
+
+## What's inside
+
+- **Glossary:** common terms in plain words.
+- **Design choices:** how each part of a model works, with pictures you can play with.
+- **Model simulator:** follow a sentence through a model, step by step.
+- **Model families:** 35 models in 11 families, and what makes them different.
+
+Model facts come from published settings. The simulator's words, scores and expert picks are made up to show how things work, and the site says so.
+
+## Build it
+
+The finished site is one file, `index.html`, so you can also just open it in a browser.
+
+To rebuild it you need Python 3.12 or newer, and nothing else.
+
+```bash
+python3 src/build.py
+```
+
+After changing model facts, check them against each model's published settings. The first run downloads those settings from Hugging Face into `configs/`, which isn't part of this repository.
+
+```bash
+python3 src/check_models.py
+```
+
+## Files
+
+| File | What it holds |
+| ---- | ---- |
+| `index.html` | The finished site. Built by `src/build.py`, so don't edit it by hand |
+| `models.json` | Every model fact. See [MODELS.md](MODELS.md) |
+| `src/guide_data.py` | The design choices and the list of articles |
+| `src/choice_pages.py` | Text for the design choice pages |
+| `src/glossary.py` | Glossary terms |
+| `src/choices.js`, `src/choices.css` | Pictures on the design choice pages |
+| `src/sim.js`, `src/sim.css` | The simulator |
+| `src/models.py` | Turns `models.json` into tables, choices and simulator settings |
+| `src/check_models.py` | Compares `models.json` with the published settings |
+| `src/build.py` | Builds the site |
+
+## License
+
+- **Code:** [MIT](LICENSE).
+- **Text and pictures:** [CC BY 4.0](LICENSE-CONTENT). Please credit "LLM Anatomy" with a link to this repository.
+
+Model and company names belong to their owners. This project isn't connected to them or approved by them.

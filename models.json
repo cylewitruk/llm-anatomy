@@ -1,0 +1,919 @@
+{
+  "checked": "2026-12-03",
+  "families": [
+    {
+      "id": "glm",
+      "name": "GLM",
+      "about": "Z.ai's models.",
+      "points": [
+        "GLM-5.3-Flash mixes two kinds of attention: 3 linear layers, then 1 sparse layer, over and over.",
+        "Its sparse layers use no positional encoding (NoPE).",
+        "It has four residual streams (hyper-connections) instead of one.",
+        "The first 3 layers use a dense FFN. The other 42 use a mixture of experts (MoE)."
+      ]
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "about": "Many ideas other models now use are in DeepSeek's designs.",
+      "points": [
+        "V3 combines a compressed KV cache (MLA), MoE with a shared expert, and multi-token prediction (MTP).",
+        "V3 and V3.2 sort their 256 experts into 8 groups. Each token picks only from the best 4 groups.",
+        "V3.2 adds sparse attention on top of V3.",
+        "V4 changes attention again: a 128-token window, plus earlier text compressed 4 to 1 (CSA) or 128 to 1 (HCA).",
+        "V4 also has four residual streams (hyper-connections) and uses 6 experts per token instead of 8.",
+        "V4's first 3 layers use hash routing: each token always goes to the same experts."
+      ]
+    },
+    {
+      "id": "qwen",
+      "name": "Qwen",
+      "about": "Alibaba's models, in many sizes, with and without experts.",
+      "points": [
+        "Newer models use 3 linear attention layers for every full one. The linear kind is called Gated DeltaNet.",
+        "Qwen3.8-Flash-Next adds four residual streams (hyper-connections), sparse attention, and a lookup table for three-token phrases (n-grams).",
+        "Qwen3-235B has no shared expert in its settings. Some articles say it does."
+      ]
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi",
+      "about": "Moonshot AI's models. K2 is very close to DeepSeek-V3.",
+      "points": [
+        "K2 uses DeepSeek-V3's design with more experts: 384 instead of 256.",
+        "Kimi Linear mixes linear and full attention. GLM-5.3-Flash uses the same kind of linear attention, Kimi Delta Attention (KDA)."
+      ]
+    },
+    {
+      "id": "llama",
+      "name": "Llama",
+      "about": "Meta's models. Llama 3 is the classic simple design.",
+      "points": [
+        "Llama 3.1 uses full attention and dense FFNs all the way through.",
+        "Llama 4 switches to experts, and uses only 1 per token.",
+        "Maverick has experts in every second layer. Scout has them in all of them.",
+        "In Llama 4, 3 of every 4 layers use chunked attention, which looks only inside the current 8,192-token chunk. The fourth uses full attention, with no positional encoding (NoPE)."
+      ]
+    },
+    {
+      "id": "gemma",
+      "name": "Gemma",
+      "about": "Google's open models, with sliding windows.",
+      "points": [
+        "5 sliding window layers for every full attention one. The window is 1,024 tokens.",
+        "Gemma 4 comes with dense FFNs (31B) or with experts (26B). In the 26B, a dense FFN runs next to the experts for every token."
+      ]
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "about": "Early, simple and influential.",
+      "points": [
+        "Mistral 7B's settings list a 4,096-token sliding window.",
+        "Mixtral has only 8 experts and uses 2 of them. That's few next to the hundreds in newer models."
+      ]
+    },
+    {
+      "id": "gpt-oss",
+      "name": "gpt-oss",
+      "about": "OpenAI's open models.",
+      "points": [
+        "Sliding window and full attention layers take turns. The window is only 128 tokens.",
+        "They use 4 experts per token. A paper on the 20B model reports no shared expert."
+      ]
+    },
+    {
+      "id": "nemotron",
+      "name": "Nemotron",
+      "about": "NVIDIA's hybrids: mostly Mamba, with a little attention.",
+      "points": [
+        "Each layer does only one job: Mamba, experts or attention.",
+        "Nemotron 3 Nano has 52: 23 Mamba, 23 expert and 6 attention layers.",
+        "Super uses LatentMoE: cheaper experts, so it can run 22 per token.",
+        "In all three models, the attention layers use no positional encoding (NoPE)."
+      ]
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax",
+      "about": "A large expert model with a simple layout.",
+      "points": ["All 62 layers use the same kind of attention.", "256 experts with 8 used, and its settings turn the shared expert off."]
+    },
+    {
+      "id": "mamba",
+      "name": "Mamba",
+      "about": "A different kind of model: no attention at all.",
+      "points": [
+        "One kind of block, repeated. It does the work of both attention and the FFN.",
+        "It keeps a fixed-size state, so memory doesn't grow with the text."
+      ]
+    }
+  ],
+  "models": [
+    {
+      "name": "GLM-5.3-Flash",
+      "family": "glm",
+      "huggingFace": "zai-org/GLM-5.3-Flash",
+      "config": "configs/GLM-5.3-Flash.json",
+      "contextWindow": 1048576,
+      "vocabulary": 154880,
+      "hiddenSize": 4096,
+      "residualStreams": 4,
+      "heads": {"count": 64, "kvHeads": 64, "size": 64},
+      "kvCache": {"mla": {"latent": 512, "full": 32768}, "indexKey": 128, "state": 1048576},
+      "attention": {"topK": 2048, "linearHeads": 64, "linearName": "Kimi Delta Attention (KDA)"},
+      "ffn": {"denseSize": 12288, "moe": {"experts": 288, "perToken": 8, "size": 2048, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 8},
+      "showLayers": true,
+      "layers": [
+        {"count": 3, "attention": "linear", "ffn": "dense"},
+        {
+          "repeat": 10,
+          "of": [{"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"}, {"count": 3, "attention": "linear", "ffn": "MoE"}]
+        },
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+        {"count": 1, "attention": "linear", "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "GLM-5.3",
+      "family": "glm",
+      "huggingFace": "zai-org/GLM-5.3",
+      "config": "configs/GLM-5.3.json",
+      "contextWindow": 1048576,
+      "vocabulary": 154880,
+      "hiddenSize": 6144,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 64, "size": 192},
+      "kvCache": {"mla": {"latent": 576, "full": 32768}, "indexKey": 128},
+      "attention": {"topK": 2048},
+      "ffn": {"denseSize": 12288, "moe": {"experts": 256, "perToken": 8, "size": 2048, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 8},
+      "showLayers": true,
+      "layers": [
+        {"count": 3, "attention": "sparse", "position": "RoPE", "ffn": "dense"},
+        {
+          "repeat": 18,
+          "of": [
+            {"count": 3, "attention": "sparse", "position": "RoPE", "sharedIndex": true, "ffn": "MoE"},
+            {"count": 1, "attention": "sparse", "position": "RoPE", "ffn": "MoE"}
+          ]
+        },
+        {"count": 3, "attention": "sparse", "position": "RoPE", "sharedIndex": true, "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "GLM-5",
+      "family": "glm",
+      "huggingFace": "zai-org/GLM-5",
+      "config": "configs/GLM-5.json",
+      "contextWindow": 202752,
+      "vocabulary": 154880,
+      "hiddenSize": 6144,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 64, "size": 64},
+      "kvCache": {"mla": {"latent": 576, "full": 32768}, "indexKey": 128},
+      "attention": {"topK": 2048},
+      "ffn": {"denseSize": 12288, "moe": {"experts": 256, "perToken": 8, "size": 2048, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [
+        {"count": 3, "attention": "sparse", "position": "RoPE", "ffn": "dense"},
+        {"count": 75, "attention": "sparse", "position": "RoPE", "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "GLM-4.7-Flash",
+      "family": "glm",
+      "huggingFace": "zai-org/GLM-4.7-Flash",
+      "config": "configs/GLM-4.7-Flash.json",
+      "contextWindow": 202752,
+      "vocabulary": 154880,
+      "hiddenSize": 2048,
+      "residualStreams": 1,
+      "heads": {"count": 20, "kvHeads": 20, "size": 102},
+      "kvCache": {"mla": {"latent": 576, "full": 10240}},
+      "ffn": {"denseSize": 10240, "moe": {"experts": 64, "perToken": 4, "size": 1536, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [{"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"}, {"count": 46, "attention": "full", "position": "RoPE", "ffn": "MoE"}]
+    },
+    {
+      "name": "GLM-4.5",
+      "family": "glm",
+      "huggingFace": "zai-org/GLM-4.5",
+      "config": "configs/GLM-4.5.json",
+      "contextWindow": 131072,
+      "vocabulary": 151552,
+      "hiddenSize": 5120,
+      "residualStreams": 1,
+      "heads": {"count": 96, "kvHeads": 8, "size": 128},
+      "ffn": {"denseSize": 12288, "moe": {"experts": 160, "perToken": 8, "size": 1536, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [{"count": 3, "attention": "full", "position": "RoPE", "ffn": "dense"}, {"count": 89, "attention": "full", "position": "RoPE", "ffn": "MoE"}]
+    },
+    {
+      "name": "GLM-4.5-Air",
+      "family": "glm",
+      "huggingFace": "zai-org/GLM-4.5-Air",
+      "config": "configs/GLM-4.5-Air.json",
+      "contextWindow": 131072,
+      "vocabulary": 151552,
+      "hiddenSize": 4096,
+      "residualStreams": 1,
+      "heads": {"count": 96, "kvHeads": 8, "size": 128},
+      "ffn": {"denseSize": 10944, "moe": {"experts": 128, "perToken": 8, "size": 1408, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [{"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"}, {"count": 45, "attention": "full", "position": "RoPE", "ffn": "MoE"}]
+    },
+    {
+      "name": "DeepSeek-V4-Pro",
+      "family": "deepseek",
+      "huggingFace": "deepseek-ai/DeepSeek-V4-Pro",
+      "config": "configs/DeepSeek-V4-Pro.json",
+      "contextWindow": 1048576,
+      "vocabulary": 129280,
+      "hiddenSize": 7168,
+      "residualStreams": 4,
+      "heads": {"count": 128, "kvHeads": 1, "size": 512},
+      "kvCache": {"sizeKnown": false},
+      "attention": {"topK": 1024},
+      "ffn": {"moe": {"experts": 384, "perToken": 6, "size": 3072, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 8, "experts": 4},
+      "showLayers": false,
+      "layers": [
+        {"count": 2, "attention": "HCA", "position": "scaled RoPE", "ffn": "MoE, hash routing"},
+        {"count": 1, "attention": "CSA", "position": "scaled RoPE", "ffn": "MoE, hash routing"},
+        {
+          "repeat": 29,
+          "of": [
+            {"count": 1, "attention": "HCA", "position": "scaled RoPE", "ffn": "MoE"},
+            {"count": 1, "attention": "CSA", "position": "scaled RoPE", "ffn": "MoE"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DeepSeek-V4-Flash",
+      "family": "deepseek",
+      "huggingFace": "deepseek-ai/DeepSeek-V4-Flash",
+      "config": "configs/DeepSeek-V4-Flash.json",
+      "contextWindow": 1048576,
+      "vocabulary": 129280,
+      "hiddenSize": 4096,
+      "residualStreams": 4,
+      "heads": {"count": 64, "kvHeads": 1, "size": 512},
+      "kvCache": {"sizeKnown": false},
+      "attention": {"window": 128, "topK": 512},
+      "ffn": {"moe": {"experts": 256, "perToken": 6, "size": 2048, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 8, "experts": 4},
+      "showLayers": false,
+      "layers": [
+        {"count": 2, "attention": "sliding window", "position": "scaled RoPE", "ffn": "MoE, hash routing"},
+        {"count": 1, "attention": "CSA", "position": "scaled RoPE", "ffn": "MoE, hash routing"},
+        {
+          "repeat": 20,
+          "of": [
+            {"count": 1, "attention": "HCA", "position": "scaled RoPE", "ffn": "MoE"},
+            {"count": 1, "attention": "CSA", "position": "scaled RoPE", "ffn": "MoE"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DeepSeek-V3.2",
+      "family": "deepseek",
+      "huggingFace": "deepseek-ai/DeepSeek-V3.2",
+      "config": "configs/DeepSeek-V3.2.json",
+      "contextWindow": 163840,
+      "vocabulary": 129280,
+      "hiddenSize": 7168,
+      "residualStreams": 1,
+      "heads": {"count": 128, "kvHeads": 128, "size": 56},
+      "kvCache": {"mla": {"latent": 576, "full": 40960}, "indexKey": 128},
+      "attention": {"topK": 2048},
+      "ffn": {"denseSize": 18432, "moe": {"experts": 256, "perToken": 8, "size": 2048, "sharedExpert": "yes", "groups": 8, "groupsKept": 4}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 8},
+      "showLayers": true,
+      "layers": [
+        {"count": 3, "attention": "sparse", "position": "scaled RoPE", "ffn": "dense"},
+        {"count": 58, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "DeepSeek-V3",
+      "family": "deepseek",
+      "huggingFace": "deepseek-ai/DeepSeek-V3",
+      "config": "configs/DeepSeek-V3.json",
+      "contextWindow": 163840,
+      "vocabulary": 129280,
+      "hiddenSize": 7168,
+      "residualStreams": 1,
+      "heads": {"count": 128, "kvHeads": 128, "size": 56},
+      "kvCache": {"mla": {"latent": 576, "full": 40960}},
+      "ffn": {"denseSize": 18432, "moe": {"experts": 256, "perToken": 8, "size": 2048, "sharedExpert": "yes", "groups": 8, "groupsKept": 4}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 8},
+      "showLayers": true,
+      "layers": [
+        {"count": 3, "attention": "full", "position": "scaled RoPE", "ffn": "dense"},
+        {"count": 58, "attention": "full", "position": "scaled RoPE", "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "Qwen3.8-Flash-Next",
+      "family": "qwen",
+      "huggingFace": "Qwen/Qwen3.8-Flash-Next",
+      "config": "configs/Qwen3.8-Flash-Next.json",
+      "contextWindow": 262144,
+      "vocabulary": 248320,
+      "hiddenSize": 2560,
+      "residualStreams": 4,
+      "heads": {"count": 24, "kvHeads": 2, "size": 256},
+      "kvCache": {"state": 786432},
+      "attention": {"topK": 2048, "linearHeads": 48, "linearName": "Gated DeltaNet"},
+      "ffn": {"moe": {"experts": 512, "perToken": 10, "size": 640, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "ngram": 3,
+      "showLayers": true,
+      "layers": [
+        {
+          "repeat": 12,
+          "of": [{"count": 3, "attention": "linear", "ffn": "MoE"}, {"count": 1, "attention": "sparse", "position": "RoPE", "ffn": "MoE"}]
+        }
+      ]
+    },
+    {
+      "name": "Qwen3.8-27B",
+      "family": "qwen",
+      "huggingFace": "Qwen/Qwen3.8-27B",
+      "config": "configs/Qwen3.8-27B.json",
+      "contextWindow": 262144,
+      "vocabulary": 248320,
+      "hiddenSize": 5120,
+      "residualStreams": 1,
+      "heads": {"count": 24, "kvHeads": 4, "size": 256},
+      "kvCache": {"state": 786432},
+      "attention": {"linearHeads": 48, "linearName": "Gated DeltaNet"},
+      "ffn": {"denseSize": 17408},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [
+        {
+          "repeat": 16,
+          "of": [{"count": 3, "attention": "linear", "ffn": "dense"}, {"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"}]
+        }
+      ]
+    },
+    {
+      "name": "Qwen3.6-35B-A3B",
+      "family": "qwen",
+      "huggingFace": "Qwen/Qwen3.6-35B-A3B",
+      "config": "configs/Qwen3.6-35B-A3B.json",
+      "contextWindow": 262144,
+      "vocabulary": 248320,
+      "hiddenSize": 2048,
+      "residualStreams": 1,
+      "heads": {"count": 16, "kvHeads": 2, "size": 256},
+      "kvCache": {"state": 524288},
+      "attention": {"linearHeads": 32, "linearName": "Gated DeltaNet"},
+      "ffn": {"moe": {"experts": 256, "perToken": 8, "size": 512, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [{"repeat": 10, "of": [{"count": 3, "attention": "linear", "ffn": "MoE"}, {"count": 1, "attention": "full", "position": "RoPE", "ffn": "MoE"}]}]
+    },
+    {
+      "name": "Qwen3-Next-80B",
+      "family": "qwen",
+      "huggingFace": "Qwen/Qwen3-Next-80B-A3B-Instruct",
+      "config": "configs/Qwen3-Next-80B.json",
+      "contextWindow": 262144,
+      "vocabulary": 151936,
+      "hiddenSize": 2048,
+      "residualStreams": 1,
+      "heads": {"count": 16, "kvHeads": 2, "size": 256},
+      "kvCache": {"state": 524288},
+      "attention": {"linearHeads": 32, "linearName": "Gated DeltaNet"},
+      "ffn": {"moe": {"experts": 512, "perToken": 10, "size": 512, "sharedExpert": "yes"}},
+      "mtp": {"status": "not checked"},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [{"repeat": 12, "of": [{"count": 3, "attention": "linear", "ffn": "MoE"}, {"count": 1, "attention": "full", "position": "RoPE", "ffn": "MoE"}]}]
+    },
+    {
+      "name": "Qwen3-235B",
+      "family": "qwen",
+      "huggingFace": "Qwen/Qwen3-235B-A22B",
+      "config": "configs/Qwen3-235B.json",
+      "contextWindow": 40960,
+      "vocabulary": 151936,
+      "hiddenSize": 4096,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 4, "size": 128},
+      "ffn": {"moe": {"experts": 128, "perToken": 8, "size": 1536, "sharedExpert": "not listed"}},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [{"count": 94, "attention": "full", "position": "RoPE", "ffn": "MoE"}]
+    },
+    {
+      "name": "Qwen3-32B",
+      "family": "qwen",
+      "huggingFace": "Qwen/Qwen3-32B",
+      "config": "configs/Qwen3-32B.json",
+      "contextWindow": 40960,
+      "vocabulary": 151936,
+      "hiddenSize": 5120,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 8, "size": 128},
+      "ffn": {"denseSize": 25600},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [{"count": 64, "attention": "full", "position": "RoPE", "ffn": "dense"}]
+    },
+    {
+      "name": "Kimi-K2.5",
+      "family": "kimi",
+      "huggingFace": "moonshotai/Kimi-K2.5",
+      "config": "configs/Kimi-K2.5.json",
+      "contextWindow": 262144,
+      "vocabulary": 163840,
+      "hiddenSize": 7168,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 64, "size": 112},
+      "kvCache": {"mla": {"latent": 576, "full": 20480}},
+      "ffn": {"denseSize": 18432, "moe": {"experts": 384, "perToken": 8, "size": 2048, "sharedExpert": "yes"}},
+      "mtp": {"status": "none"},
+      "bits": {"main": 16, "experts": 4},
+      "showLayers": false,
+      "layers": [
+        {"count": 1, "attention": "full", "position": "scaled RoPE", "ffn": "dense"},
+        {"count": 60, "attention": "full", "position": "scaled RoPE", "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "Kimi-K2",
+      "family": "kimi",
+      "huggingFace": "moonshotai/Kimi-K2-Instruct",
+      "config": "configs/Kimi-K2.json",
+      "contextWindow": 131072,
+      "vocabulary": 163840,
+      "hiddenSize": 7168,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 64, "size": 112},
+      "kvCache": {"mla": {"latent": 576, "full": 20480}},
+      "ffn": {"denseSize": 18432, "moe": {"experts": 384, "perToken": 8, "size": 2048, "sharedExpert": "yes"}},
+      "mtp": {"status": "none"},
+      "bits": {"main": 8},
+      "showLayers": true,
+      "layers": [
+        {"count": 1, "attention": "full", "position": "scaled RoPE", "ffn": "dense"},
+        {"count": 60, "attention": "full", "position": "scaled RoPE", "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "Kimi-Linear-48B",
+      "family": "kimi",
+      "huggingFace": "moonshotai/Kimi-Linear-48B-A3B-Instruct",
+      "config": "configs/Kimi-Linear-48B.json",
+      "contextWindow": 1048576,
+      "vocabulary": 163840,
+      "hiddenSize": 2304,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 32, "size": 72},
+      "kvCache": {"mla": {"latent": 576, "full": 10240}, "state": 524288},
+      "attention": {"linearHeads": 32, "linearName": "Kimi Delta Attention (KDA)"},
+      "ffn": {"denseSize": 9216, "moe": {"experts": 256, "perToken": 8, "size": 1024, "sharedExpert": "yes"}},
+      "mtp": {"status": "none"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [
+        {"count": 1, "attention": "linear", "ffn": "dense"},
+        {"count": 2, "attention": "linear", "ffn": "MoE"},
+        {"repeat": 5, "of": [{"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"}, {"count": 3, "attention": "linear", "ffn": "MoE"}]},
+        {"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"},
+        {"count": 2, "attention": "linear", "ffn": "MoE"},
+        {"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "Llama 4 Maverick",
+      "family": "llama",
+      "huggingFace": "unsloth/Llama-4-Maverick-17B-128E-Instruct",
+      "config": "configs/Llama_4_Maverick.json",
+      "contextWindow": 1048576,
+      "vocabulary": 202048,
+      "hiddenSize": 5120,
+      "residualStreams": 1,
+      "heads": {"count": 40, "kvHeads": 8, "size": 128},
+      "attention": {"chunk": 8192},
+      "ffn": {"denseSize": 16384, "moe": {"experts": 128, "perToken": 1, "size": 8192, "sharedExpert": "yes"}},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [
+        {
+          "repeat": 12,
+          "of": [
+            {"count": 1, "attention": "chunked", "position": "RoPE", "ffn": "dense"},
+            {"count": 1, "attention": "chunked", "position": "RoPE", "ffn": "MoE"},
+            {"count": 1, "attention": "chunked", "position": "RoPE", "ffn": "dense"},
+            {"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Llama 4 Scout",
+      "family": "llama",
+      "huggingFace": "unsloth/Llama-4-Scout-17B-16E-Instruct",
+      "config": "configs/Llama_4_Scout.json",
+      "contextWindow": 10485760,
+      "vocabulary": 202048,
+      "hiddenSize": 5120,
+      "residualStreams": 1,
+      "heads": {"count": 40, "kvHeads": 8, "size": 128},
+      "attention": {"chunk": 8192},
+      "ffn": {"denseSize": 16384, "moe": {"experts": 16, "perToken": 1, "size": 8192, "sharedExpert": "yes"}},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [
+        {
+          "repeat": 12,
+          "of": [
+            {"count": 3, "attention": "chunked", "position": "scaled RoPE", "ffn": "MoE"},
+            {"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Llama 3.1 70B",
+      "family": "llama",
+      "huggingFace": "unsloth/Meta-Llama-3.1-70B",
+      "config": "configs/Llama_3.1_70B.json",
+      "contextWindow": 131072,
+      "vocabulary": 128256,
+      "hiddenSize": 8192,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 8, "size": 128},
+      "ffn": {"denseSize": 28672},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [{"count": 80, "attention": "full", "position": "scaled RoPE", "ffn": "dense"}]
+    },
+    {
+      "name": "Llama 3.1 8B",
+      "family": "llama",
+      "huggingFace": "unsloth/Meta-Llama-3.1-8B",
+      "config": "configs/Llama_3.1_8B.json",
+      "contextWindow": 131072,
+      "vocabulary": 128256,
+      "hiddenSize": 4096,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 8, "size": 128},
+      "ffn": {"denseSize": 14336},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [{"count": 32, "attention": "full", "position": "scaled RoPE", "ffn": "dense"}]
+    },
+    {
+      "name": "Gemma 4 26B-A4B",
+      "family": "gemma",
+      "huggingFace": "google/gemma-4-26B-A4B-it",
+      "config": "configs/Gemma_4_26B-A4B.json",
+      "contextWindow": 262144,
+      "vocabulary": 262144,
+      "hiddenSize": 2816,
+      "residualStreams": 1,
+      "heads": {"count": 16, "kvHeads": 8, "size": 256},
+      "kvCache": {"sizeKnown": false},
+      "attention": {"window": 1024},
+      "ffn": {"denseSize": 2112, "moe": {"experts": 128, "perToken": 8, "size": 704, "sharedExpert": "dense FFN"}},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [
+        {
+          "repeat": 5,
+          "of": [
+            {"count": 5, "attention": "sliding window", "position": "RoPE", "ffn": "MoE"},
+            {"count": 1, "attention": "full", "position": "RoPE", "ffn": "MoE"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gemma 4 31B",
+      "family": "gemma",
+      "huggingFace": "google/gemma-4-31B-it",
+      "config": "configs/Gemma_4_31B.json",
+      "contextWindow": 262144,
+      "vocabulary": 262144,
+      "hiddenSize": 5376,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 16, "size": 256},
+      "kvCache": {"sizeKnown": false},
+      "attention": {"window": 1024},
+      "ffn": {"denseSize": 21504},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": false,
+      "layers": [
+        {
+          "repeat": 10,
+          "of": [
+            {"count": 5, "attention": "sliding window", "position": "RoPE", "ffn": "dense"},
+            {"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gemma 3 27B",
+      "family": "gemma",
+      "huggingFace": "unsloth/gemma-3-27b-it",
+      "config": "configs/Gemma_3_27B.json",
+      "contextWindow": 131072,
+      "vocabulary": 262208,
+      "hiddenSize": 5376,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 16, "size": 128},
+      "attention": {"window": 1024},
+      "ffn": {"denseSize": 21504},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [
+        {
+          "repeat": 10,
+          "of": [
+            {"count": 5, "attention": "sliding window", "position": "RoPE", "ffn": "dense"},
+            {"count": 1, "attention": "full", "position": "scaled RoPE", "ffn": "dense"}
+          ]
+        },
+        {"count": 2, "attention": "sliding window", "position": "RoPE", "ffn": "dense"}
+      ]
+    },
+    {
+      "name": "Mixtral 8x7B",
+      "family": "mistral",
+      "huggingFace": "mistralai/Mixtral-8x7B-v0.1",
+      "config": "configs/Mixtral_8x7B.json",
+      "contextWindow": 32768,
+      "vocabulary": 32000,
+      "hiddenSize": 4096,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 8, "size": 128},
+      "ffn": {"moe": {"experts": 8, "perToken": 2, "size": 14336, "sharedExpert": "not listed"}},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [{"count": 32, "attention": "full", "position": "RoPE", "ffn": "MoE"}]
+    },
+    {
+      "name": "Mistral 7B",
+      "family": "mistral",
+      "huggingFace": "mistralai/Mistral-7B-v0.1",
+      "config": "configs/Mistral_7B.json",
+      "contextWindow": 32768,
+      "vocabulary": 32000,
+      "hiddenSize": 4096,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 8, "size": 128},
+      "attention": {"window": 4096},
+      "ffn": {"denseSize": 14336},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [{"count": 32, "attention": "sliding window", "position": "RoPE", "ffn": "dense"}]
+    },
+    {
+      "name": "gpt-oss-120b",
+      "family": "gpt-oss",
+      "huggingFace": "openai/gpt-oss-120b",
+      "config": "configs/gpt-oss-120b.json",
+      "contextWindow": 131072,
+      "vocabulary": 201088,
+      "hiddenSize": 2880,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 8, "size": 64},
+      "attention": {"window": 128},
+      "ffn": {"moe": {"experts": 128, "perToken": 4, "size": 2880, "sharedExpert": "not listed"}},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16, "experts": 4},
+      "showLayers": true,
+      "layers": [
+        {
+          "repeat": 18,
+          "of": [
+            {"count": 1, "attention": "sliding window", "position": "scaled RoPE", "ffn": "MoE"},
+            {"count": 1, "attention": "full", "position": "scaled RoPE", "ffn": "MoE"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gpt-oss-20b",
+      "family": "gpt-oss",
+      "huggingFace": "openai/gpt-oss-20b",
+      "config": "configs/gpt-oss-20b.json",
+      "contextWindow": 131072,
+      "vocabulary": 201088,
+      "hiddenSize": 2880,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 8, "size": 64},
+      "attention": {"window": 128},
+      "ffn": {"moe": {"experts": 32, "perToken": 4, "size": 2880, "sharedExpert": "none"}},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16, "experts": 4},
+      "showLayers": false,
+      "layers": [
+        {
+          "repeat": 12,
+          "of": [
+            {"count": 1, "attention": "sliding window", "position": "scaled RoPE", "ffn": "MoE"},
+            {"count": 1, "attention": "full", "position": "scaled RoPE", "ffn": "MoE"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Nemotron 3.5 Lightning",
+      "family": "nemotron",
+      "huggingFace": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+      "config": "configs/Nemotron_3.5_Lightning.json",
+      "contextWindow": 262144,
+      "vocabulary": 131072,
+      "hiddenSize": 2688,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 2, "size": 128},
+      "kvCache": {"state": 524288},
+      "ffn": {"moe": {"experts": 128, "perToken": 6, "size": 1856, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "oneJobPerLayer": true,
+      "showLayers": false,
+      "layers": [
+        {
+          "repeat": 5,
+          "of": [
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "attention": "full", "position": "NoPE"},
+            {"count": 1, "ffn": "MoE"}
+          ]
+        },
+        {"repeat": 3, "of": [{"count": 1, "attention": "state space"}, {"count": 1, "ffn": "MoE"}]},
+        {"count": 1, "attention": "state space"},
+        {"count": 1, "attention": "full", "position": "NoPE"},
+        {"repeat": 4, "of": [{"count": 1, "ffn": "MoE"}, {"count": 1, "attention": "state space"}]},
+        {"count": 1, "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "Nemotron 3 Super",
+      "family": "nemotron",
+      "huggingFace": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+      "config": "configs/Nemotron_3_Super.json",
+      "contextWindow": 262144,
+      "vocabulary": 131072,
+      "hiddenSize": 4096,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 2, "size": 128},
+      "kvCache": {"state": 1048576},
+      "ffn": {"moe": {"experts": 512, "perToken": 22, "size": 2688, "sharedExpert": "yes", "latentSize": 1024}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "oneJobPerLayer": true,
+      "showLayers": false,
+      "layers": [
+        {
+          "repeat": 3,
+          "of": [
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "attention": "full", "position": "NoPE"},
+            {"count": 1, "ffn": "MoE"}
+          ]
+        },
+        {
+          "repeat": 4,
+          "of": [
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "attention": "full", "position": "NoPE"},
+            {"count": 1, "ffn": "MoE"}
+          ]
+        },
+        {"repeat": 3, "of": [{"count": 1, "attention": "state space"}, {"count": 1, "ffn": "MoE"}]},
+        {"count": 1, "attention": "state space"},
+        {"count": 1, "attention": "full", "position": "NoPE"},
+        {"repeat": 4, "of": [{"count": 1, "ffn": "MoE"}, {"count": 1, "attention": "state space"}]},
+        {"count": 1, "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "Nemotron 3 Nano",
+      "family": "nemotron",
+      "huggingFace": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
+      "config": "configs/Nemotron_3_Nano.json",
+      "contextWindow": 262144,
+      "vocabulary": 131072,
+      "hiddenSize": 2688,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 2, "size": 128},
+      "kvCache": {"state": 524288},
+      "ffn": {"moe": {"experts": 128, "perToken": 6, "size": 1856, "sharedExpert": "yes"}},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "oneJobPerLayer": true,
+      "showLayers": true,
+      "layers": [
+        {
+          "repeat": 5,
+          "of": [
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "ffn": "MoE"},
+            {"count": 1, "attention": "state space"},
+            {"count": 1, "attention": "full", "position": "NoPE"},
+            {"count": 1, "ffn": "MoE"}
+          ]
+        },
+        {"repeat": 3, "of": [{"count": 1, "attention": "state space"}, {"count": 1, "ffn": "MoE"}]},
+        {"count": 1, "attention": "state space"},
+        {"count": 1, "attention": "full", "position": "NoPE"},
+        {"repeat": 4, "of": [{"count": 1, "ffn": "MoE"}, {"count": 1, "attention": "state space"}]},
+        {"count": 1, "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "MiniMax-M2",
+      "family": "minimax",
+      "huggingFace": "MiniMaxAI/MiniMax-M2",
+      "config": "configs/MiniMax-M2.json",
+      "contextWindow": 196608,
+      "vocabulary": 200064,
+      "hiddenSize": 3072,
+      "residualStreams": 1,
+      "heads": {"count": 48, "kvHeads": 8, "size": 128},
+      "ffn": {"moe": {"experts": 256, "perToken": 8, "size": 1536, "sharedExpert": "none"}},
+      "mtp": {"status": "built in", "layers": 3},
+      "bits": {"main": 8},
+      "showLayers": true,
+      "layers": [{"count": 62, "attention": "full", "position": "RoPE", "ffn": "MoE"}]
+    },
+    {
+      "name": "Mamba 2.8B",
+      "family": "mamba",
+      "huggingFace": "state-spaces/mamba-2.8b-hf",
+      "config": "configs/Mamba_2.8B.json",
+      "contextWindow": null,
+      "vocabulary": 50280,
+      "hiddenSize": 2560,
+      "residualStreams": 1,
+      "kvCache": {"state": 81920},
+      "ffn": {"denseSize": 5120},
+      "mtp": {"status": "none"},
+      "bits": null,
+      "oneJobPerLayer": true,
+      "showLayers": true,
+      "layers": [{"count": 64, "attention": "state space"}]
+    }
+  ]
+}

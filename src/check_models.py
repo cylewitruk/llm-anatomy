@@ -1,0 +1,76 @@
+"""Compares models.json with each model's published settings. Run it after editing models.json.
+
+The settings are downloaded from Hugging Face into configs/ the first time. Delete a file there to download it again.
+"""
+import json
+from urllib.request import Request, urlopen
+
+from models import RAW, ROOT, SPEC
+
+
+def config(m):
+    """The model's published config.json, downloaded if it isn't in configs/ yet."""
+    path = ROOT / m["config"]
+    if not path.exists():
+        path.parent.mkdir(exist_ok=True)
+        url = f"https://huggingface.co/{m['huggingFace']}/raw/main/config.json"
+        with urlopen(Request(url, headers={"User-Agent": "llm-anatomy"}), timeout=60) as r:
+            path.write_bytes(r.read())
+    return json.loads(path.read_text())
+
+
+def from_config(m):
+    """The facts a published config states, in the simulator's letters."""
+    d = config(m); c = d.get("text_config") or d; g = c.get; o = {}
+    L = o["L"] = c["num_hidden_layers"]; o["d"] = c["hidden_size"]; o["v"] = c["vocab_size"]
+    H = g("num_attention_heads") or 0; o["H"] = H
+    squeezed = g("compress_ratios"); o["KV"] = 1 if squeezed else g("num_key_value_heads") or H
+    if g("head_dim"): o["hd"] = g("head_dim")
+    pat = g("hybrid_override_pattern") or ("".join({"mamba": "M", "moe": "E", "attention": "*"}[x] for x in g("layers_block_type")) if g("layers_block_type") else None)
+    lt, la = g("layer_types"), g("linear_attn_config")
+    if squeezed: a = "".join({0: "w", 4: "c", 128: "h"}[x] for x in squeezed[:L])
+    elif pat: a = "".join({"M": "m", "*": "f", "E": "-"}[x] for x in pat)
+    elif g("state_size"): a = "m" * L
+    elif g("no_rope_layers"): a = "".join("b" if x else "f" for x in c["no_rope_layers"])
+    elif lt: a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "sliding_attention": "w", "full_attention": "s" if g("indexer_budget") else "f"}[x] for x in lt)
+    elif la: a = "".join("f" if i + 1 in la["full_attn_layers"] else "l" for i in range(L))
+    elif g("full_attention_interval"): a = "".join("f" if (i + 1) % c["full_attention_interval"] == 0 else "l" for i in range(L))
+    elif g("sliding_window_pattern"): a = "".join("f" if (i + 1) % c["sliding_window_pattern"] == 0 else "w" for i in range(L))
+    elif g("index_topk"): a = "s" * L
+    elif g("sliding_window") and g("use_sliding_window", True): a = "w" * L
+    else: a = "f" * L
+    o["a"] = a
+    E = o["E"] = g("n_routed_experts") or g("num_local_experts") or g("num_experts") or 0
+    o["K"] = (g("num_experts_per_tok") or g("num_experts_per_token") or g("top_k_experts") or 0) if E else 0
+    if g("state_size"): t = "-" * L
+    elif pat: t = "".join("e" if x == "E" else "-" for x in pat)
+    elif not E: t = "p" * L
+    elif g("num_hash_layers"): t = "H" * c["num_hash_layers"] + "e" * (L - c["num_hash_layers"])
+    elif g("moe_layers"): t = "".join("e" if i in c["moe_layers"] else "p" for i in range(L))
+    else: k = g("first_k_dense_replace") or 0; t = "p" * k + "e" * (L - k)
+    o["t"] = t
+    if g("moe_intermediate_size"): o["ef"] = g("moe_intermediate_size")
+    if g("moe_latent_size"): o["lat"] = g("moe_latent_size")
+    if g("kv_lora_rank"): o["mla"] = c["kv_lora_rank"] + (g("qk_rope_head_dim") or 0)
+    if g("index_head_dim") and "s" in a: o["idx"] = c["index_head_dim"]
+    if la: o["sum"] = la["num_heads"] * la["head_dim"] ** 2
+    elif g("linear_num_value_heads"): o["sum"] = c["linear_num_value_heads"] * c["linear_key_head_dim"] * c["linear_value_head_dim"]
+    if pat: o["sum"] = c["mamba_num_heads"] * c["mamba_head_dim"] * c["ssm_state_size"]
+    if g("state_size"): o["sum"] = c["hidden_size"] * c["expand"] * c["state_size"]
+    if "w" in a: o["win"] = c["sliding_window"]
+    if "b" in a: o["blk"] = c["attention_chunk_size"]
+    if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget")
+    if (g("n_group") or 1) > 1: o["grp"], o["gk"] = c["n_group"], c["topk_group"]
+    if "shared" in (g("indexer_types") or []): o["share"] = "".join("1" if x == "shared" else "0" for x in c["indexer_types"][:L])
+    o["lanes"] = g("hc_mult") or g("hc_count") or 1
+    if g("ngram_size"): o["ngram"] = c["ngram_size"]
+    return o
+
+
+if __name__ == "__main__":
+    bad = 0
+    for m in RAW:
+        for k, v in from_config(m).items():
+            if SPEC[m["name"]].get(k, 0) != v: bad += 1; print(f"{m['name']}: {k} is {str(SPEC[m['name']].get(k))[:50]!r} in models.json, but {str(v)[:50]!r} in {m['config']}")
+    print(f"{len(RAW)} models checked, {bad} difference{'s' if bad != 1 else ''}")
+    raise SystemExit(bad > 0)

@@ -1,0 +1,5 @@
+# Downloaded model settings. They belong to their owners.
+/configs/
+
+__pycache__/
+.DS_Store
