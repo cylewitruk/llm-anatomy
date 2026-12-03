@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/glossary/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/design-choices/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/simulator/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/compare/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/sources/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/attention/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/kv-cache/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/feed-forward-network/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/positional-encoding/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/residual-connections/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/speculative-decoding/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/quantization/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/glm/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/deepseek/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/qwen/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/kimi/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/llama/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/gemma/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/mistral/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/gpt-oss/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/nemotron/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/minimax/</loc></url>
+  <url><loc>https://cylewitruk.github.io/llm-anatomy/models/mamba/</loc></url>
+</urlset>

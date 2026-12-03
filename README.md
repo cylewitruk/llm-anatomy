@@ -15,7 +15,7 @@ Model facts come from published settings. The simulator's words, scores and expe
 
 ## Build it
 
-The finished site is one file, `index.html`, so you can also just open it in a browser.
+The finished site is in `docs/`. To read it offline, open `docs/offline.html`, which holds everything in one file.
 
 To rebuild it you need Python 3.12 or newer, and nothing else.
 
@@ -33,7 +33,7 @@ python3 src/check_models.py
 
 | File | What it holds |
 | ---- | ---- |
-| `index.html` | The finished site. Built by `src/build.py`, so don't edit it by hand |
+| `docs/` | The finished site, which GitHub Pages serves. Built by `src/build.py`, so don't edit it by hand |
 | `models.json` | Every model fact. See [MODELS.md](MODELS.md) |
 | `src/guide_data.py` | The design choices and the list of articles |
 | `src/choice_pages.py` | Text for the design choice pages |
@@ -42,7 +42,10 @@ python3 src/check_models.py
 | `src/sim.js`, `src/sim.css` | The simulator |
 | `src/models.py` | Turns `models.json` into tables, choices and simulator settings |
 | `src/check_models.py` | Compares `models.json` with the published settings |
-| `src/build.py` | Builds the site |
+| `src/site.js` | Menu, search and links between pages |
+| `src/static/` | Icons and the link preview picture |
+| `src/build.py` | Builds the content of every page |
+| `src/site_pages.py` | Writes the pages, with their addresses, titles, descriptions and site map |
 
 ## License
 

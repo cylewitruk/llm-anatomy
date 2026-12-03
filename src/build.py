@@ -1,4 +1,4 @@
-"""Builds index.html."""
+"""Builds the site in docs/."""
 import html,json,re
 from guide_data import CHOICES,SRC
 from models import FAM,MODELS,PICK,ROOT,SPEC,families
@@ -34,7 +34,9 @@ def tile(cid,j,o):
     return f'<button class="tl" data-o="{n}" popovertarget="{pid}" aria-haspopup="dialog"><b><i class="mk"></i>{n}</b><span>{SHORT[n]}</span></button>'
 SEL='<div class="pick"><label for="model">Show choices for</label><select id="model"><option value="">No model</option>'+"".join(f'<optgroup label="{f[1]}">'+"".join(f'<option>{m[0]}</option>' for m in f[4])+"</optgroup>" for f in FAM)+'</select><span class="lg" hidden><i class="sw"></i>Uses this</span><span class="lg" hidden><i class="sw q"></i>Not checked</span><a class="lg" href="#simulator" data-run hidden>See it run in the simulator</a></div>'
 NONE='<p class="none" hidden>Nothing marked: this model doesn\'t have this part, or its settings don\'t say.</p>'
-def page(i,title,body,crumb=""): return f'<section class="page" id="{i}" data-t="{title}"><p class="crumb">{crumb}</p><h1 tabindex="-1">{title}</h1>{body}</section>'
+PAGES=[]
+def page(i,title,body,crumb=""):
+    PAGES.append((i,title)); return f'<section class="page" id="{i}" data-t="{title}"><p class="crumb">{crumb}</p><h1 tabindex="-1">{title}</h1>{body}</section>'
 P=[]
 ar='<i class="ar" aria-hidden="true"></i>'
 def bx(h,t,s,c=""): return f'<a class="bx {c}" href="#{h}"><b>{t}</b><span>{s}</span></a>'
@@ -71,7 +73,7 @@ def choice(i,c):
     extra=viz("shortcuts","without") if cid=="shortcuts" else ""
     return page(cid,title,f'<div class="dcp"><p class="lead">{qn}</p><p class="plain">In plain words: {PLAIN[cid]}</p><p>{intro}</p><p class="jump">{"".join(f"""<a class="chip" href="#{oslug(cid,o[0])}">{o[0]}</a>""" for o in opts)}</p><h2>How to read the pictures</h2><p>{INTRO[cid]}</p><div class="ctrl" data-ctrl="{cid}"><p>{CTRL[cid]}</p><div class="cbody"></div></div>{extra}{"".join(option(c,o) for o in opts)}{side}{pn}</div>','<a href="#choices">Design choices</a>')
 P+=[choice(i,c) for i,c in enumerate(CHOICES)]
-P.append(page("simulator","Model simulator",'<p class="lead">Follow a sentence through a model, and see what each step passes to the next.</p><div class="simslot"><noscript>The simulator needs JavaScript.</noscript></div>'))
+P.append(page("simulator","Model simulator",'<p class="lead">Follow a sentence through a model, and see what each step passes to the next.</p><div class="simslot"><noscript>The simulator needs JavaScript.</noscript></div><h2>What you can do here</h2><ul><li><b>Pick a model.</b> There are 35, from Llama and Mistral to DeepSeek, GLM and Qwen.</li><li><b>Pick a text,</b> or type your own.</li><li><b>Go one step, layer or token at a time.</b> Each step shows what comes in and what goes out: the query, key and value, the KV cache, attention, the experts and the residual stream.</li><li><b>Change the design.</b> Swap the attention type, the number of experts, the positional encoding and more.</li></ul><p>Model sizes and layer order come from each model\'s published settings. The words, scores and expert picks are made up to show how it works.</p>'))
 P.append(page("families","Model families",'<p class="lead">Pick a family to see its models and what makes it different.</p><div class="ov">'+"".join(f'<a class="ovc" href="#{f[0]}"><h3>{f[1]}</h3><p>{f[2]}</p><span class="tags">'+"".join(f"<span>{m[0]}</span>" for m in f[4])+"</span></a>" for f in FAM)+"</div>"))
 def table(ms,fam=False):
     h="<th>Model</th>"+("<th>Family</th>" if fam else "")+"<th>Layers</th><th>Attention</th><th>KV cache</th><th>Experts</th><th>Shared expert</th><th>Context window (tokens)</th><th>MTP</th>"
@@ -103,31 +105,13 @@ main{padding:30px 36px 60px;max-width:1080px;width:100%;min-width:0}.page{displa
 @media(min-width:821px) and (max-width:1150px){.tls{grid-template-columns:repeat(4,1fr)}}
 @media print{aside{display:none}body{display:block}.page{display:block;break-after:page}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 '''
-JS='''
-(function(){document.body.classList.remove('nojs');var ps=[].slice.call(document.querySelectorAll('.page')),d=document.querySelector('details'),wide=matchMedia('(min-width:821px)');
-function menu(){d.open=wide.matches}menu();wide.addEventListener('change',menu);
-function show(first){var id=location.hash.slice(1),t=id&&document.getElementById(id),p=t&&t.closest('.page')||ps[0],sub=t&&t!==p?t:null;var o=document.querySelector('.pop:popover-open');if(o)o.hidePopover();ps.forEach(function(x){x.classList.toggle('on',x===p)});document.querySelectorAll('aside nav a').forEach(function(a){if(a.getAttribute('href')==='#'+p.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});document.title=p.dataset.t+' - LLM Anatomy';document.querySelector('summary').textContent='\\u2630 '+p.dataset.t;if(!wide.matches)d.open=false;SIM.stop();var sl=p.querySelector('.simslot');if(sl)setTimeout(function(){var n=run;run='';SIM.mount(sl,n)},0);if(sub)sub.scrollIntoView();else scrollTo(0,0);if(!first)(sub&&sub.querySelector('h2')||p.querySelector('h1')).focus({preventScroll:true})}
-var sel=document.getElementById('model'),run='';addEventListener('hashchange',function(){show(false)});show(true);
-var last;document.addEventListener('click',function(e){var b=e.target.closest('.tl');if(b)last=b},true);
-document.querySelectorAll('.pop').forEach(function(p){p.addEventListener('toggle',function(e){if(e.newState!=='open'||!last)return;var b=last.getBoundingClientRect(),w=p.offsetWidth,t=p.offsetHeight,m=12,W=document.documentElement.clientWidth,H=innerHeight;p.classList.add('at');var y=b.bottom+8;if(y+t>H-m)y=b.top-t-8;if(y<m)y=Math.max(m,(H-t)/2);p.style.left=Math.min(Math.max(m,b.left+b.width/2-w/2),W-w-m)+'px';p.style.top=y+'px'})});
-addEventListener('scroll',function(){var o=document.querySelector('.pop:popover-open');if(o)o.hidePopover()},{passive:true});
-var PICK=@@PICK@@;
-function mark(){var n=sel.value,p=PICK[n]||{};document.querySelectorAll('.pick .lg').forEach(function(x){x.hidden=!n});document.querySelectorAll('.tl').forEach(function(b){var v=p[b.dataset.o];b.classList.toggle('purple',v==='y');b.classList.toggle('q',v==='q');b.querySelector('.mk').textContent=v==='q'?'? ':v?'\\u2713 ':'';var t=document.getElementById(b.getAttribute('popovertarget')).querySelector('.glm');t.hidden=!v;t.textContent=v==='q'?'? '+n+' may use this. Not checked.':'\\u2713 '+n+' uses this'});
-document.querySelectorAll('.ch').forEach(function(c){c.querySelector('.none').hidden=!n||!!c.querySelector('.tl.purple,.tl.q')});try{localStorage.setItem('guide-model-2',n)}catch(e){}}
-try{var k=localStorage.getItem('guide-model-2');if(k&&PICK[k])sel.value=k}catch(e){}sel.onchange=mark;mark();
-document.addEventListener('click',function(e){var t=e.target.closest('[data-run]');run=t?t.dataset.run||sel.value:'';var a=e.target.closest('[data-pick]');if(a){sel.value=a.dataset.pick;mark()}});
-var gq=document.getElementById('gq'),gi=[].slice.call(document.querySelectorAll('.gi')),home=gi.map(function(x){return x.parentNode}),gs=[].slice.call(document.querySelectorAll('.gtp:not(.gaz)')),gz=document.querySelector('.gaz'),az=false;
-function gf(){var w=gq.value.toLowerCase().trim().split(/\\s+/),n=0;gi.forEach(function(x){var t=x.textContent.toLowerCase(),ok=w.every(function(y){return t.indexOf(y)>=0});x.hidden=!ok;n+=ok});gs.forEach(function(x){x.hidden=az||!x.querySelector('.gi:not([hidden])')});gz.hidden=!az||!n;document.querySelector('.gtop').hidden=az;document.getElementById('gn').textContent=gq.value.trim()?n+' of '+gi.length:'';document.getElementById('gnone').hidden=n>0}
-function gorder(v){az=v;var d=gz.querySelector('dl');if(az)gi.slice().sort(function(a,b){return a.dataset.n.localeCompare(b.dataset.n)}).forEach(function(x){d.appendChild(x)});else gi.forEach(function(x,i){home[i].appendChild(x)});document.querySelectorAll('.gsort button').forEach(function(b){b.setAttribute('aria-pressed',(b.dataset.o==='az')===az)});gf()}
-document.querySelectorAll('.gsort button').forEach(function(b){b.onclick=function(){gorder(b.dataset.o==='az')}});gq.oninput=gf;
-document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#g-"],a[href^="#gt-"]');if(a){gq.value='';gorder(false)}});
-var q=document.getElementById('q'),rs=[].slice.call(document.querySelectorAll('#compare tbody tr'));function f(){var w=q.value.toLowerCase().trim().split(/\\s+/),n=0;rs.forEach(function(r){var t=r.textContent.toLowerCase(),ok=w.every(function(x){return t.indexOf(x)>=0});r.hidden=!ok;n+=ok});document.getElementById('cnt').textContent=n+' of '+rs.length+' models'}q.oninput=f;f()})();
-'''
-JS=JS.replace('@@PICK@@',json.dumps(PICK))
 SRC_DIR=ROOT/'src'
 read=lambda n: (SRC_DIR/n).read_text()
 SJ=read('sim.js').replace('@@MODELS@@',json.dumps(MODELS,separators=(',',':'))).replace('@@FAMN@@',json.dumps(NAME))
 CSS+=read('sim.css')+read('choices.css')
 CJ=read('choices.js')
-(ROOT/'index.html').write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Anatomy: how language models are built</title><meta name="description" content="An interactive, plain-language guide to how large language models are built. Explore attention, KV caches, mixture of experts, speculative decoding and more with hands-on visuals, compare 35 open models, and step through each one in a simulator."><style>{CSS}</style></head><body class="nojs"><aside><details open><summary>Menu</summary><span class="ttl">LLM Anatomy</span><nav aria-label="Pages">{NAV}</nav></details></aside><main>{"".join(P)}</main>{"".join(POPS)}<script>{SJ}</script><script>{CJ}</script><script>{JS}</script></body></html>')
+PJ='var PICK='+json.dumps(PICK)+';'
+JS=read('site.js')
+import site_pages
+site_pages.write(dict(zip([i for i,_ in PAGES],PAGES)),P,POPS,NAV,CSS,SJ,CJ,JS,PJ,GLOSS)
 print(len(P),'pages')

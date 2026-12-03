@@ -395,9 +395,11 @@ function make(){
  function showTip(e){var c=e.target.closest&&e.target.closest('.cells i[data-v]');if(!c){tip.hidden=true;return}var p=c.parentNode,k=[].indexOf.call(p.children,c)+1,b=c.getBoundingClientRect();tip.textContent=(p.dataset.ln?'Stream '+p.dataset.ln+', n':'N')+'umber '+k+': '+c.dataset.v;tip.hidden=false;var w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(innerWidth-w-6,b.left+b.width/2-w/2))+'px';tip.style.top=(b.top-tip.offsetHeight-6)+'px'}
  root.addEventListener('pointerover',showTip);root.addEventListener('pointerdown',showTip);root.addEventListener('pointerleave',function(){tip.hidden=true});addEventListener('scroll',function(){tip.hidden=true},{passive:true});
  var rw0=innerWidth;addEventListener('resize',function(){if(innerWidth===rw0){fit();return}rw0=innerWidth;if(root.offsetParent&&st.m)draw()})}
+function snap(){return{n:st.m?st.base.n:'',ov:st.ov,ex:st.ex,own:st.own,i:st.i,focus:st.focus,head:st.head,half:st.half}}
+function put(v){if(!MODELS.some(function(m){return m.n===v.n}))return;D.md.value=v.n;st.ex=v.ex;st.own=v.own;q('.exs0').value=v.ex;q('.own').value=v.own;q('.ownl').hidden=v.ex<EX.length;load(v.n);st.half=v.half;st.ov=v.ov;for(var k in v.ov){var x=D.knobs.querySelector('[data-k="'+k+'"]');if(x)x.value=v.ov[k]}load(v.n,1);st.i=Math.min(v.i,steps.length-1);st.focus=v.focus;st.head=v.head;draw();if(st.i>0)seat(1,1)}
 function mount(slot,first){if(!root){make();slot.appendChild(root);var g={};MODELS.forEach(function(m){(g[m.fam]=g[m.fam]||[]).push(m.n)});D.md.innerHTML='<option value="">Pick a model</option>'+Object.keys(g).map(function(f){return'<optgroup label="'+(FAMN[f]||f)+'">'+g[f].map(function(n){return'<option>'+n+'</option>'}).join('')+'</optgroup>'}).join('');load(first);D.md.value=first}
  else if(first&&D.md.value!==first){D.md.value=first;load(first)}
  else if(st.m&&st.i>0)seat(1,1)}
 var FAMN=@@FAMN@@;
-return{mount:mount,stop:function(){if(root)stop()},_:{steps:function(){return steps},passes:function(){return passes},go:function(i){go(i,1)},nav:function(i){go(i)},io:function(){return io(steps[st.i])},set:function(o){st.ov=o;load(D.md.value,1)},st:st}}
+return{mount:mount,snap:snap,put:put,stop:function(){if(root)stop()},_:{steps:function(){return steps},passes:function(){return passes},go:function(i){go(i,1)},nav:function(i){go(i)},io:function(){return io(steps[st.i])},set:function(o){st.ov=o;load(D.md.value,1)},st:st}}
 })();
