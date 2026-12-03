@@ -7,6 +7,7 @@ An interactive, plain-language guide to how large language models are built. Exp
 ## What's inside
 
 - **Tokenization and text generation:** how text becomes tokens and numbers, and how numbers become text. It has a working tokenizer to try.
+- **Context and conversations:** what a model really reads in a chat, and how caching and compaction work.
 - **Glossary:** common terms in plain words.
 - **Design choices:** how each part of a model works, with pictures you can play with.
 - **Model training:** how a model learns, what it learns from, and how it becomes a helpful assistant.

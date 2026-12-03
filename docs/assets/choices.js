@@ -105,10 +105,14 @@ function ctrl(c){var b=document.querySelector('[data-ctrl="'+c+'"] .cbody');if(!
  if(!b.firstChild)b.innerHTML='<label>'+r[2]+' <input type="range" min="'+r[0]+'" max="'+r[1]+'" value="'+S[c]+'"><output></output></label>';b.querySelector('output').textContent=r[3](S[c]);b.querySelector('input').setAttribute('aria-valuetext',r[3](S[c]))}
 // Keeps the chosen button in view when the row scrolls sideways.
 function reveal(c){var k=document.querySelector('[data-ctrl="'+c+'"] .tkr'),b=k&&k.querySelector('[aria-pressed=true]');if(b){var x=b.getBoundingClientRect(),y=k.getBoundingClientRect();k.scrollLeft+=x.left+x.width/2-y.left-y.width/2}}
-function draw(c){ctrl(c);reveal(c);[].forEach.call(document.querySelectorAll('.viz[data-c="'+c+'"]'),function(x){x.innerHTML=DRAW[c](x.dataset.k);if(c==='attention'){var v=x.querySelector('.vs'),g=v.firstChild;v.scrollLeft=(S.attention+.5)/T.length*g.getBoundingClientRect().width-v.clientWidth/2}})}
+// Reserves room for the tallest version of each picture, so the page doesn't jump while the slider moves.
+var ROOM={};
+function reserve(c){var r=document.querySelector('[data-ctrl="'+c+'"] input[type=range]'),v=[].slice.call(document.querySelectorAll('.viz[data-c="'+c+'"]')),w=document.documentElement.clientWidth,was=S[c];if(!r||!v.length||!v[0].offsetParent||ROOM[c]===w)return;ROOM[c]=w;
+ v.forEach(function(x){var h=0;x.style.minHeight='';for(var i=+r.min;i<=+r.max;i++){S[c]=i;x.innerHTML=DRAW[c](x.dataset.k);h=Math.max(h,x.offsetHeight)}x.style.minHeight=h+'px'});S[c]=was}
+function draw(c){ctrl(c);reveal(c);reserve(c);[].forEach.call(document.querySelectorAll('.viz[data-c="'+c+'"]'),function(x){x.innerHTML=DRAW[c](x.dataset.k);var e=x.querySelector('[data-end]');if(e)e.scrollTop=e.scrollHeight;if(c==='attention'){var v=x.querySelector('.vs'),g=v.firstChild;v.scrollLeft=(S.attention+.5)/T.length*g.getBoundingClientRect().width-v.clientWidth/2}})}
 function open(){var id=location.hash.slice(1),t=id&&document.getElementById(id),p=t&&t.closest('.page')||document.querySelector('.page.on');if(p&&DRAW[p.id])draw(p.id)}
 function stick(){var c=document.querySelector('.page.on .ctrl');if(c)c.classList.toggle('stuck',c.getBoundingClientRect().top<=(innerWidth<821?46:0)+1)}
-addEventListener('scroll',stick,{passive:true});addEventListener('resize',stick);
+addEventListener('scroll',stick,{passive:true});addEventListener('resize',function(){stick();var p=document.querySelector('.page.on');if(p&&DRAW[p.id]&&ROOM[p.id]!==document.documentElement.clientWidth)draw(p.id)});
 // For pages with their own pictures
 window.VIZ={svg:svg,tx:tx,bx:bx,cap:cap,R:R,draw:draw,add:function(c,start,fn,range){S[c]=start;MORE[c]=range;DRAW[c]=function(k){return fn(k,S[c])};setTimeout(open,0)}};
 setTimeout(open,0);addEventListener('hashchange',function(){setTimeout(open,0)});
