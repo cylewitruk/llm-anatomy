@@ -11,6 +11,7 @@ from terms import slug
 import text_page,tokenizer
 from urllib.parse import quote
 from site_pages import REPO
+GH='<svg class="ghi" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>'   # GitHub mark (Octicons, MIT)
 NAME={f[0]:f[1] for f in FAM}
 # Reading order, from the basics to more advanced. The menu, crumbs and previous/next links all follow it.
 STEPS=[("The basics",["home","text","context"]),("Inside the model",["choices","attention","memory","position","thinking","moe","shortcuts"]),
@@ -36,8 +37,7 @@ def arrows(pv,nx): return '<div class="pn">'+"".join(f"<span>{x}</span>" for x i
 def flow(i):
     """Previous and next page in reading order."""
     n=ORDER.index(i); pv=ORDER[n-1] if n else None; nx=ORDER[n+1] if n+1<len(ORDER) else "simulator"
-    report=f'<p class="report">Spot a mistake? <a href="{REPO}/issues/new?title={quote(TITLE[i]+": ")}">Report it on GitHub</a>.</p>' if i!="home" else ""
-    return arrows(f'<a href="#{pv}">&#8592; {TITLE[pv]}</a>' if pv else "",f'<a href="#{nx}">{TITLE[nx]} &#8594;</a>')+report
+    return arrows(f'<a href="#{pv}">&#8592; {TITLE[pv]}</a>' if pv else "",f'<a href="#{nx}">{TITLE[nx]} &#8594;</a>')
 KIND={"l":"Linear","s":"Sparse","f":"Full","w":"Sliding window","m":"State space","p":"Dense FFN","e":"MoE"}
 def link(i): return f'<a class="chip" href="#{i}">{NAME[i]}</a>'
 def strip(rows):
@@ -69,7 +69,10 @@ SEL='<div class="pick"><label for="model">Show choices for</label><select id="mo
 NONE='<p class="none" hidden>Nothing marked: this model doesn\'t have this part, or its settings don\'t say.</p>'
 PAGES=[]
 def page(i,title,body,crumb=""):
-    PAGES.append((i,title)); return f'<section class="page" id="{i}" data-t="{title}"><p class="crumb">{crumb}</p><h1 tabindex="-1">{title}</h1>{body}</section>'
+    PAGES.append((i,title)); return f'<section class="page" id="{i}" data-t="{title}"><p class="crumb">{crumb}</p><h1 tabindex="-1">{title}</h1>{body}{report(title)}</section>'
+def report(title):
+    """A button to open a GitHub issue about this page, with its title filled in."""
+    return f'<p class="report">Spot a mistake? <a href="{REPO}/issues/new?title={quote(title+": ")}">{GH}Report it on GitHub</a></p>'
 P=[]
 ar='<i class="ar" aria-hidden="true"></i>'
 def bx(h,t,s,c=""): return f'<a class="bx {c}" href="#{h}"><b>{t}</b><span>{s}</span></a>'
@@ -186,7 +189,7 @@ def over(i,whose): return f'<a href="#{i}" aria-label="{whose}: overview">Overvi
 NAV=("".join(group(f"s{n}",f'<span class="vh">Step </span><i>{n}</i> {g}',"".join(over(k,g) if k==OVERVIEW else nav(k,TITLE[k]) for k in ids),True) for n,(g,ids) in enumerate(STEPS,1))
     +group("explore","Explore",nav("simulator",TITLE["simulator"],"star")+nav("compare","Compare all models")
         +'<details class="fam"><summary>Model families</summary><div class="tree">'+over("families","Model families")+"".join(nav(f[0],f[1]) for f in FAM)+'</div></details>')
-    +group("ref","Reference",nav("glossary","Glossary")+nav("sources","Sources")+f'<a href="{REPO}">GitHub &#8599;</a>'))
+    +group("ref","Reference",nav("glossary","Glossary")+nav("sources","Sources")+f'<a class="gh" href="{REPO}">{GH}GitHub</a>'))
 CSS='''
 :root{color-scheme:light;--fg:#1f2328;--mut:#57606a;--line:#d8dee4;--soft:#f6f8fa;--pur:#eeedfe;--purb:#534ab7;--purt:#3c3489;--link:#1d4fa3}
 *,*::before,*::after{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;background:#fff;color:var(--fg);font:14.5px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:grid;grid-template-columns:248px 1fr;min-height:100vh}
