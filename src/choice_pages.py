@@ -54,3 +54,58 @@ INTRO={
 }
 # Everyday names for the standard ones
 PLAIN={"attention":"looking back at earlier words","memory":"notes on earlier words","thinking":"where it works on what it found","position":"word order","shortcuts":"shortcuts past each layer","guessing":"guessing ahead","bits":"how precisely numbers are stored"}
+
+
+# Status of each choice on the design choice pages. Choices are "In use" unless listed. Older ones name what replaced them.
+# "first" keeps an older choice first, because the others build on it.
+STATUS={
+"memory":{"Multi-head attention (MHA)":("older",["Grouped-query attention (GQA)","Multi-head latent attention (MLA)"],"It comes first here because the others build on it.")},
+}
+WHICH={'attention': "<p>You don't choose this yourself: the model's maker did. It matters when you pick a model for long texts.</p><ul><li><b>Full attention</b> reads everything, so it's the most thorough. But it gets slower, and its KV cache grows, as the text gets longer.</li><li><b>Many newer models mix kinds:</b> some layers with full attention, and others with sliding window, linear or state space. Some use sparse or compressed attention instead. That keeps long texts affordable.</li></ul>", 'memory': "<p>You don't choose this yourself: the model's maker did. But it matters when you pick a model to run.</p><ul><li><b>Long chats, little memory:</b> GQA and MLA keep the cache small, so more text fits.</li><li><b>Very long texts:</b> a recurrent state never grows, but old details fade. That's why many models mix it with normal attention.</li><li><b>MHA</b> needs the most memory. That's why most new models replaced it.</li></ul>", 'thinking': '<p>You don\'t choose this yourself: the model\'s maker did. It matters when you pick a model to run.</p><ul><li><b>An MoE</b> knows more for the same work per token, but all of its experts have to fit in memory. The <a href="#moe">Mixture of experts</a> page says more.</li><li><b>A dense model</b> is simpler, and needs less memory for the same work per token.</li></ul>', 'position': "<p>You don't choose this yourself: the model's maker did.</p><ul><li><b>Almost every model uses RoPE.</b></li><li><b>For long texts,</b> look at the model's context window. RoPE scaling is how many models reach it.</li></ul>", 'shortcuts': '<p>Nothing to choose: every model has residual connections. Hyper-connections are a newer way to give them more room.</p>', 'guessing': '<p>If you run a model yourself, check what your program supports. The answer stays the same with all of them.</p><ul><li><b>The model has MTP:</b> use it.</li><li><b>Otherwise:</b> a smaller model from the same family as a draft model, or a helper trained for that model.</li><li><b>Editing code or text you already have:</b> prompt lookup is almost free.</li></ul>', 'bits': "<ul><li><b>It fits in 16-bit, and it's fast enough:</b> use it. That's the best quality. 8-bit is half the size, and usually loses almost nothing.</li><li><b>Most people who run models at home</b> use 8-bit or 4-bit. 4-bit is about a quarter of the size, and loses a little quality.</li><li><b>Below 4-bit,</b> quality drops more, unless the model was trained for it.</li></ul><p>Test on your own tasks: some skills suffer more than others.</p>"}
+PAGE_SRC={
+"attention":[("Attention Is All You Need","https://arxiv.org/abs/1706.03762","introduced the attention used in these models (2017)"),
+ ("Longformer paper","https://arxiv.org/abs/2004.05150","sliding window attention (2020)"),
+ ("Mistral 7B paper","https://arxiv.org/abs/2310.06825","sliding window attention in a widely used model (2023)"),
+ ("Llama 4 Scout settings","https://huggingface.co/unsloth/Llama-4-Scout-17B-16E-Instruct/blob/main/config.json","chunked attention, in a copy of the model's settings file"),
+ ("Native Sparse Attention paper","https://arxiv.org/abs/2502.11089","sparse attention that is trained along with the model (2025)"),
+ ("DeepSeek-V3.2 paper","https://arxiv.org/abs/2512.02556","sparse attention in DeepSeek's models (2025)"),
+ ("Transformers are RNNs","https://arxiv.org/abs/2006.16236","linear attention (2020)"),
+ ("Kimi Linear paper","https://arxiv.org/abs/2510.26692","linear attention mixed with full attention (2025)"),
+ ("Hugging Face's DeepSeek-V4 overview","https://huggingface.co/blog/deepseekv4","compressed attention (2026)"),
+ ("Mamba paper","https://arxiv.org/abs/2312.00752","a state space model (2023)")],
+"memory":[("Attention Is All You Need","https://arxiv.org/abs/1706.03762","introduced multi-head attention (2017)"),
+ ("Fast Transformer Decoding","https://arxiv.org/abs/1911.02150","introduced multi-query attention (2019)"),
+ ("GQA paper","https://arxiv.org/abs/2305.13245","introduced grouped-query attention: quality close to MHA, speed close to MQA (2023)"),
+ ("DeepSeek-V2 paper","https://arxiv.org/abs/2405.04434","introduced multi-head latent attention (2024)"),
+ ("Transformers are RNNs","https://arxiv.org/abs/2006.16236","showed linear attention as a fixed-size state (2020)"),
+ ("Mamba paper","https://arxiv.org/abs/2312.00752","a state space model with a fixed-size state (2023)")],
+"thinking":[("Sparsely gated MoE paper","https://arxiv.org/abs/1701.06538","the mixture of experts in its modern form (2017)"),
+ ("DeepSeekMoE paper","https://arxiv.org/abs/2401.06066","shared experts and many small experts (2024)"),
+ ("Hash Layers paper","https://arxiv.org/abs/2106.04426","hash routing (2021)"),
+ ("Nemotron 3 Super report","https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Super-Technical-Report.pdf","latent MoE (2026)"),
+ ("Product-key memory paper","https://arxiv.org/abs/1907.05242","memory layers (2019)"),
+ ("Memory layers at scale paper","https://arxiv.org/abs/2412.09764","memory layers in larger models (2024)"),
+ ("PEER paper","https://arxiv.org/abs/2407.04153","a million tiny experts (2024)"),
+ ("TEAL paper","https://arxiv.org/abs/2408.14690","activation sparsity without retraining (2024)")],
+"position":[("RoFormer paper","https://arxiv.org/abs/2104.09864","introduced rotary embeddings (2021)"),
+ ("YaRN paper","https://arxiv.org/abs/2309.00071","a widely used way to scale RoPE (2023)"),
+ ("NoPE paper","https://arxiv.org/abs/2305.19466","models without positional encoding (2023)")],
+"shortcuts":[("Deep Residual Learning","https://arxiv.org/abs/1512.03385","introduced residual connections (2015)"),
+ ("Hyper-Connections paper","https://arxiv.org/abs/2409.19606","introduced hyper-connections (2024)"),
+ ("Mixture of depths paper","https://arxiv.org/abs/2404.02258","tokens that skip layers (2024)")],
+"guessing":[("Speculative decoding paper","https://arxiv.org/abs/2211.17192","introduced speculative decoding (2022)"),
+ ("Speculative sampling paper","https://arxiv.org/abs/2302.01318","the same idea, found at the same time (2023)"),
+ ("Multi-token prediction paper","https://arxiv.org/abs/2404.19737","training a model to predict several tokens (2024)"),
+ ("Medusa paper","https://arxiv.org/abs/2401.10774","extra heads that draft tokens (2024)"),
+ ("EAGLE paper","https://arxiv.org/abs/2401.15077","a small helper that drafts from the model's own numbers (2024)"),
+ ("DFlash paper","https://arxiv.org/abs/2602.06036","drafting a whole block of tokens at once (2026)"),
+ ("Prompt lookup decoding","https://github.com/apoorvumang/prompt-lookup-decoding","drafting from text that's already there"),
+ ("Draft and verify paper","https://arxiv.org/abs/2309.08168","self-speculative decoding (2023)"),
+ ("LayerSkip paper","https://arxiv.org/abs/2404.16710","self-speculative decoding with early exit (2024)")],
+"bits":[("Mixed Precision Training","https://arxiv.org/abs/1710.03740","training with 16-bit numbers (2017)"),
+ ("LLM.int8() paper","https://arxiv.org/abs/2208.07339","8-bit weights for big models (2022)"),
+ ("GPTQ paper","https://arxiv.org/abs/2210.17323","4-bit weights after training (2022)"),
+ ("AWQ paper","https://arxiv.org/abs/2306.00978","4-bit weights that protect the most important ones (2023)"),
+ ("BitNet b1.58 paper","https://arxiv.org/abs/2402.17764","models trained with weights of -1, 0 or 1 (2024)"),
+ ("Ternary Bonsai announcement","https://prismml.com/news/ternary-bonsai","released models with weights of -1, 0 or 1 (2026)")]
+}

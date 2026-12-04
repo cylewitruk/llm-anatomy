@@ -37,6 +37,6 @@ CHOICES=[
  ("16-bit","Close to how most models are trained, which is called mixed precision.","Best quality.","Very large."),
  ("8-bit","Half the size of 16-bit.","Usually almost no loss.","Still large."),
  ("4-bit","About a quarter of the size of 16-bit.","Fits on smaller machines.","Some loss."),
- ("2-bit and below","Very small. Ternary Bonsai 2 is one example.","Tiny.","Needs special care to stay good.")]),
+ ("2-bit and below","Very small. Ternary Bonsai is one example.","Tiny.","Needs special care to stay good.")]),
 ]
 SRC=[("DeepSeek-V4 explainer","https://sebastianraschka.com/llm-architecture-gallery/csa-hca/"),("DeepSeek-V4 overview","https://huggingface.co/blog/deepseekv4"),("Hybrid attention","https://sebastianraschka.com/llm-architecture-gallery/hybrid-attention/"),("Qwen3-235B","https://sebastianraschka.com/llm-architecture-gallery/models/qwen3-235b-a22b/"),("Gemma 3","https://developers.googleblog.com/en/gemma-explained-whats-new-in-gemma-3"),("Mixtral paper","https://arxiv.org/pdf/2401.04088"),("gpt-oss-20b experts (from a fine-tuning paper)","https://arxiv.org/pdf/2610.26370"),("Nemotron 3","https://arxiv.org/html/2512.20856v1"),("Nemotron 3 Super","https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Super-Technical-Report.pdf"),("Mamba paper","https://arxiv.org/html/2312.00752")]

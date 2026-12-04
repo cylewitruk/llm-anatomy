@@ -3,7 +3,7 @@ import html,json,re
 from guide_data import CHOICES,SRC
 from models import FAM,MODELS,PICK,ROOT,SPEC,families
 from glossary import G as GLOSS
-from choice_pages import MORE,SIDE,CTRL,INTRO,PLAIN
+from choice_pages import MORE,SIDE,CTRL,INTRO,PLAIN,STATUS,WHICH,PAGE_SRC
 import adapt_data as A
 from adapt_data import ADAPT
 from terms import slug
@@ -51,7 +51,7 @@ P.append(page("home","How language models are built",f'''<p class="lead">A guide
 <div class="inner"><b class="cap">To make it faster or smaller</b><div class="flow nolines">{bx("memory","KV cache","Notes on earlier words","purple")}{bx("guessing","Speculative decoding","Guesses ahead","purple")}{bx("bits","Precision and quantization","Fewer bits per number","purple")}</div></div>
 <h2>Where to go next</h2><div class="cards3"><a class="big" href="#text"><b>Tokenization and text generation</b><span>Text in, text out</span></a><a class="big" href="#context"><b>Context and conversations</b><span>What a chat really is</span></a><a class="big" href="#glossary"><b>Glossary</b><span>Common terms in plain words</span></a><a class="big" href="#choices"><b>Design choices</b><span>7 parts, with pictures</span></a><a class="big" href="#simulator"><b>Model simulator</b><span>Follow a sentence through any model</span></a><a class="big" href="#training"><b>How training works</b><span>Watch a tiny model learn</span></a><a class="big" href="#data"><b>Training data</b><span>What models read, and how it\'s cleaned</span></a><a class="big" href="#scale"><b>Training at scale</b><span>Many chips, one model</span></a><a class="big" href="#posttraining"><b>Post-training</b><span>How a model becomes an assistant</span></a><a class="big" href="#specializing"><b>Specializing</b><span>Make a model better at one thing</span></a><a class="big" href="#pruning"><b>Pruning</b><span>Make a model smaller by removing parts</span></a><a class="big" href="#distillation"><b>Distillation</b><span>A big model teaches a small one</span></a><a class="big" href="#merging"><b>Model merging</b><span>Blending several models into one</span></a><a class="big" href="#abliteration"><b>Abliteration</b><span>Taking one habit out of a model</span></a><a class="big" href="#evaluation"><b>Evaluation</b><span>Is the changed model really better?</span></a><a class="big" href="#families"><b>Model families</b><span>{len(FAM)} families, one page each</span></a></div>'''))
 P.append(page("text","Tokenization and text generation",text_page.BODY))
-LAB={"home":"Start here","text":"Tokenization and text generation",**{k:"Tokenization and text generation" for k in ("t-tokens","t-ids","t-scores","t-text","t-chat")},"simulator":"Model simulator","choices":"Design choices","families":"Model families","compare":"Compare all models","sources":"Sources","mamba":"Mamba",**{c[0]:c[1] for c in CHOICES},**{oslug(c[0],o[0]):o[0] for c in CHOICES for o in c[4]},**{i:t for v in ADAPT.values() for i,t in re.findall(r'id="([^"]+)"><h2[^>]*>([^<]+)',v[4])},**{k:v[0] for k,v in ADAPT.items()},**{'p-'+g[0]:g[1] for v in ADAPT.values() for g in v[3]},**{oslug(k,o[0]):o[0] for k,v in ADAPT.items() for g in v[3] for o in g[3]}}
+LAB={"home":"Start here","text":"Tokenization and text generation",**{k:"Tokenization and text generation" for k in ("t-tokens","t-ids","t-scores","t-text","t-chat")},"simulator":"Model simulator","choices":"Design choices","families":"Model families","compare":"Compare all models","sources":"Sources","mamba":"Mamba",**{c[0]:c[1] for c in CHOICES},**{oslug(c[0],o[0]):o[0] for c in CHOICES for o in c[4]},**{i:t for v in ADAPT.values() for i,t in re.findall(r'id="([^"]+)"><h2[^>]*>([^<]+)',v[4])},**{k:v[0] for k,v in ADAPT.items()},**{i:t.strip() for v in A.RESEARCH.values() for _,h in v for i,t in re.findall(r'id="([^"]+)"[^>]*>(?:<h[23][^>]*>)?([^<]+)',h)},**{'p-'+g[0]:g[1] for v in ADAPT.values() for g in v[3]},**{oslug(k,o[0]):o[0] for k,v in ADAPT.items() for g in v[3] for o in g[3]}}
 esc=lambda t: html.escape(t,quote=False)
 def term(t):
     n,aka,what,to=t
@@ -62,20 +62,50 @@ P.append(page("choices","Design choices",'<p class="lead">Click any choice to le
 VK={"Full attention":"full","Sliding window attention":"window","Chunked attention":"block","Sparse attention":"sparse","Linear attention":"linear","Compressed attention":"comp","State space model (SSM)":"ssm","Multi-head attention (MHA)":"normal","Grouped-query attention (GQA)":"gqa","Multi-head latent attention (MLA)":"mla","Recurrent state":"sum","Dense FFN":"plain","Mixture of experts (MoE)":"experts","MoE with a shared expert":"on","Hash routing":"word","Latent MoE":"latent","Rotary embeddings (RoPE)":"rope","RoPE scaling":"str","No positional encoding (NoPE)":"none","Residual connection":"one","Hyper-connections":"four","Standard decoding":"none","Multi-token prediction (MTP)":"mtp","Draft model":"draft","Block drafting":"block","Prompt lookup":"copy","16-bit":"16","8-bit":"8","4-bit":"4","2-bit and below":"2"}
 PREF={"Sliding window attention":["Gemma 4 26B-A4B","Mistral 7B","gpt-oss-120b"],"Sparse attention":["GLM-5.3-Flash","DeepSeek-V3.2","Qwen3.8-Flash-Next"],"Grouped-query attention (GQA)":["GLM-4.5","Qwen3.8-27B","Llama 3.1 8B"],"Dense FFN":["Qwen3.8-27B","Llama 3.1 8B","Gemma 3 27B"]}   # models that mostly use the option
 def viz(c,k): return f'<div class="viz" data-c="{c}" data-k="{k}"><noscript>The pictures need JavaScript.</noscript></div>'
-def option(c,o,h='h2'):
+def option(c,o,h='h2',tag='',note=''):
     n,what,good,bad=o; like,steps={**MORE,**A.MORE}[n]; fs=families(n)
     pick=list(PREF.get(n,[])); assert all(PICK[x].get(n)=="y" for x in pick),n
     for f in FAM if not pick else []:
         x=[m[0] for m in f[4] if PICK[m[0]].get(n)=="y"]
         if x: pick.append(x[0])
-    return f'<section class="opt2" id="{oslug(c,n)}"><{h} class="oh" tabindex="-1">{n}</{h}><p class="like">{like}</p><p>{what}</p>{viz(c,{**VK,**A.PIC}[n])}<ol>{"".join(f"<li>{x}</li>" for x in steps)}</ol>'+(f'<p class="pm"><b class="plus">Good</b> {good}</p><p class="pm"><b class="minus">Bad</b> {bad}</p>' if good else "")+(f'<p class="use">Used by {" ".join(link(x) for x in fs)}</p>' if fs else "")+(f'<p class="trys">Try it in the simulator: {" ".join(f"""<a class="chip" href="#simulator" data-run="{m}">{m}</a>""" for m in pick[:3])}</p>' if pick and n not in ("16-bit","8-bit","4-bit","Standard decoding") else "")+'</section>'
+    return f'<section class="opt2" id="{oslug(c,n)}"><{h} class="oh" tabindex="-1">{n}{(' '+tag) if tag else ''}</{h}>{note}<p class="like">{like}</p><p>{what}</p>{viz(c,{**VK,**A.PIC}[n])}<ol>{"".join(f"<li>{x}</li>" for x in steps)}</ol>'+(f'<p class="pm"><b class="plus">Good</b> {good}</p><p class="pm"><b class="minus">Bad</b> {bad}</p>' if good else "")+(f'<p class="use">Used by {" ".join(link(x) for x in fs)}</p>' if fs else "")+(f'<p class="trys">Try it in the simulator: {" ".join(f"""<a class="chip" href="#simulator" data-run="{m}">{m}</a>""" for m in pick[:3])}</p>' if pick and n not in ("16-bit","8-bit","4-bit","Standard decoding") else "")+'</section>'
 def side(cid,hd,rows,opts,h='h2',what='Choice'):
     return f'<{h} class="oh">Side by side</{h}><div class="tw"><table class="side"><thead><tr><th scope="col">{what}</th>{"".join(f"""<th scope="col">{x}</th>""" for x in hd)}</tr></thead><tbody>'+"".join(f'<tr><td><a href="#{oslug(cid,o[0])}">{o[0]}</a></td>{"".join(f"<td>{x}</td>" for x in rows[o[0]])}</tr>' for o in opts if o[0] in rows)+'</tbody></table></div>'
 def arrows(pv,nx): return '<div class="pn">'+"".join(f"<span>{x}</span>" for x in (pv,nx))+'</div>'
 def ctrl(cid,how,hint): return f'<p>{how}</p><div class="ctrl" data-ctrl="{cid}"><p><b class="try">Try it</b><span>{hint}</span><em>Stays here as you scroll</em></p><div class="cbody"></div></div>'
 def guide(cid,title,qn,plain,intro,body,names,crumb):
-    return page(cid,title,f'<div class="dcp"><p class="lead">{qn}</p><p class="plain">In plain words: {plain}</p><p>{intro}</p><p class="jump">{"".join(f"""<a class="chip" href="#{oslug(cid,n)}">{n}</a>""" for n in names)}</p>{body}</div>',crumb)
+    return page(cid,title,f'<div class="dcp"><p class="lead">{qn}</p><p class="plain">In plain words: {plain}</p><p>{intro}</p><p class="jump">{"".join(f"""<a class="chip" href="#{oslug(cid,n)}">{n}</a>""" if isinstance(n,str) else f"""<a class="chip" href="#{oslug(cid,n[0])}">{n[0]} {A.BADGE[n[1]]}</a>""" for n in names)}</p>{A.legend({n[1] for n in names if not isinstance(n,str)}) if any(not isinstance(n,str) for n in names) else ""}{body}</div>',crumb)
 HOW='<h2>How to read the pictures</h2>'
+def stat(cid,n):
+    """("use"|"research"|"older", replaced by, why) for a choice or an option."""
+    if cid in CHOICE_IDS:
+        if n in dict(A.RESEARCH.get(cid,[])): return ("research",)
+        st=STATUS.get(cid,{}).get(n,("use",))
+        assert st[0]!="use" or families(n) or n in RUN_USE, f"{n}: no model on the site uses it, so it can't be In use by default"
+        return st
+    return A.STATUS_A.get(n,("use",))
+RUN_USE={"Draft model","Block drafting","Prompt lookup","2-bit and below"}   # ways to run any model: in use, though no model ships with them
+def replaced(cid,st):
+    if not st[1]: return f'<p class="repl">{st[2]}</p>'
+    names=[f'<a href="#{oslug(cid,x)}">{x}</a>' for x in st[1]]
+    return f'<p class="repl">Replaced by {" and ".join(names) if len(names)<3 else ", ".join(names[:-1])+" and "+names[-1]} in most new work. {st[2]}</p>'
+WORD={"use":"In use","research":"Research","older":"Older"}
+def with_status(cid,hd,rows,names):
+    rows={k:v+[WORD[stat(cid,k)[0]]] for k,v in rows.items() if k in names}
+    return hd+["Status"],rows
+def which(i,text): return A.more(i,"Which one should you use?",text) if text else ""
+def sources(i,items):
+    if not items: return ""
+    return A.more(i,"Sources",'<ul class="srcs">'+"".join(f'<li><a href="{u}">{n}</a>'+(f": {w}" if w else "")+'</li>' for n,u,w in items)+'</ul>')
+def merged(first,more):
+    have={u for _,u,_ in first}
+    return first+[x for x in more if x[1] not in have]
+def found(html):
+    """Every outside source cited in a page's text, once each."""
+    seen={}
+    for u,n in re.findall(r'<a href="(https?://[^"]+)">([^<]+)</a>',html): seen.setdefault(u,n)
+    return [(n,u,"") for u,n in seen.items()]
+CHOICE_IDS={c[0] for c in CHOICES}
 def choice(i,c):
     cid,title,qn,intro,opts=c
     pv=CHOICES[i-1] if i else None; nx=CHOICES[i+1] if i+1<len(CHOICES) else None
@@ -83,13 +113,33 @@ def choice(i,c):
     if pv and pv[0]=="thinking": pv=("moe",ADAPT["moe"][0])
     pn=arrows(f'<a href="#{pv[0]}">&#8592; {pv[1]}</a>' if pv else '<a href="#choices">&#8592; Design choices</a>',f'<a href="#{nx[0]}">{nx[1]} &#8594;</a>' if nx else '<a href="#simulator">Model simulator &#8594;</a>')
     extra=viz("shortcuts","without") if cid=="shortcuts" else ""
-    return guide(cid,title,qn,PLAIN[cid],intro,HOW+ctrl(cid,INTRO[cid],CTRL[cid])+extra+"".join(option(cid,o) for o in opts)+side(cid,*SIDE[cid],opts)+pn,[o[0] for o in opts],'<a href="#choices">Design choices</a>')
+    res=A.RESEARCH.get(cid,[]); older=[o for o in opts if stat(cid,o[0])[0]=="older" and o is not opts[0]]
+    order=[o for o in opts if o not in older]   # in use (and an older foundation that the others build on), then research, then older
+    body="".join(option(cid,o,tag=A.BADGE[stat(cid,o[0])[0]],note=replaced(cid,stat(cid,o[0])) if stat(cid,o[0])[0]=="older" else "") for o in order)+"".join(h for _,h in res)+"".join(option(cid,o,tag=A.BADGE["older"],note=replaced(cid,stat(cid,o[0]))) for o in older)
+    hd,rows=SIDE[cid]; more,extra_rows=A.RESEARCH_SIDE.get(cid,([],{}))
+    rows={k:v+(extra_rows.get(k,[]) if more else []) for k,v in rows.items()}; rows.update({k:v for k,v in extra_rows.items() if k not in rows})
+    names=[o[0] for o in order]+[n for n,_ in res]+[o[0] for o in older]
+    hd,rows=with_status(cid,hd+more,rows,names)
+    table=side(cid,hd,rows,[(n,) for n in names])
+    src=merged(PAGE_SRC.get(cid,[]),found(body+table))
+    return guide(cid,title,qn,PLAIN[cid],intro,HOW+ctrl(cid,INTRO[cid],CTRL[cid])+extra+body+table+which(f"{cid}-which",WHICH.get(cid))+sources(f"{cid}-sources",src)+pn,[(n,stat(cid,n)[0]) for n in names],'<a href="#choices">Design choices</a>')
 def adapt(cid):
     title,qn,intro,parts,after=ADAPT[cid]
     bar=ctrl(cid,A.INTRO[cid],A.CTRL[cid]); at=A.CTRL_AT.get(cid)   # the slider goes before the first picture it changes
-    body="".join(f'<h2 class="part" id="p-{k}">{h}</h2><p>{t}</p>'+(bar+A.AFTER_CTRL.get(cid,'') if k==at else "")+"".join(option(cid,o,"h3") for o in opts)+(side(cid,*A.SIDE[k],opts,"h3","Setting" if k=="training-settings" else "Choice") if k in A.SIDE else "") for k,h,t,opts in parts)
+    def tagged(k,n=None): return k not in A.NO_STATUS and n not in A.NO_STATUS_OPT
+    def opt(k,o):
+        st=stat(cid,o[0]); on=tagged(k,o[0]); return option(cid,o,"h3",tag=A.BADGE[st[0]] if on else "",note=replaced(cid,st) if on and st[0]=="older" else "")
+    def table(k,opts):
+        hd,rows=A.SIDE[k]; names=[o[0] for o in opts if tagged(k,o[0])]
+        if names: hd,rows=with_status(cid,hd,{n:v+([] if n in names else ["&ndash;"]) for n,v in rows.items()},list(rows))
+        return side(cid,hd,rows,opts,"h3","Setting" if k=="training-settings" else "Choice")
+    body="".join(f'<h2 class="part" id="p-{k}">{h}</h2><p>{t}</p>'+(bar+A.AFTER_CTRL.get(cid,'') if k==at else "")+"".join(opt(k,o) for o in opts)+(table(k,opts) if k in A.SIDE else "") for k,h,t,opts in parts)
     if cid=="moe": after+=arrows('<a href="#thinking">&#8592; Feed-forward network</a>','<a href="#position">Positional encoding &#8594;</a>')
-    return guide(cid,title,qn,A.PLAIN[cid],intro,('' if at else HOW+bar)+A.START.get(cid,'')+body+after,[o[0] for p in parts for o in p[3]],next((g for g,ids in A.GROUPS if cid in ids),'<a href="#choices">Design choices</a>' if cid=="moe" else ""))
+    pn=''
+    if '<div class="pn">' in after: after,pn=after[:after.index('<div class="pn">')],after[after.index('<div class="pn">'):]
+    whole=('' if at else HOW+bar)+A.START.get(cid,'')+body+which("specializing-choose" if cid=="specializing" else f"{cid}-which",A.WHICH_A.get(cid))+after
+    src=merged(found(intro+whole),found("".join(A.CITE[n] for n in A.EXTRA_SRC.get(cid,[]))))
+    return guide(cid,title,qn,A.PLAIN[cid],intro,whole+sources(f"{cid}-sources",src)+pn,[(o[0],stat(cid,o[0])[0]) if tagged(p[0],o[0]) else o[0] for p in parts for o in p[3]],next((g for g,ids in A.GROUPS if cid in ids),'<a href="#choices">Design choices</a>' if cid=="moe" else ""))
 P+=[choice(i,c) for i,c in enumerate(CHOICES)]
 P+=[adapt(i) for i in ADAPT]
 P.append(page("simulator","Model simulator",'<p class="lead">Follow a sentence through a model, and see what each step passes to the next.</p><div class="simslot"><noscript>The simulator needs JavaScript.</noscript></div><h2>What you can do here</h2><ul><li><b>Pick a model.</b> There are 35, from Llama and Mistral to DeepSeek, GLM and Qwen.</li><li><b>Pick a text,</b> or type your own.</li><li><b>Go one step, layer or token at a time.</b> Each step shows what comes in and what goes out: the query, key and value, the KV cache, attention, the experts and the residual stream.</li><li><b>Change the design.</b> Swap the attention type, the number of experts, the positional encoding and more.</li></ul><p>Model sizes and layer order come from each model\'s published settings. The words, scores and expert picks are made up to show how it works.</p>'))
@@ -103,7 +153,8 @@ for f in FAM:
     st="".join(f'<h3>{m[0]}</h3>{strip(m[10])}' for m in f[4] if m[10])
     P.append(page(f[0],f[1],f'<p class="lead">{f[2]}</p><h2>What makes it different</h2><ul>{"".join(f"<li>{n}</li>" for n in f[3])}</ul>'+f'<h2>Try it in the simulator</h2><p>Pick a model to follow a sentence through it, step by step.</p><p class="tryl">{" ".join(f'<a class="chip" href="#simulator" data-run="{m[0]}">{m[0]}</a>' for m in f[4])}</p>'+(f'<h2>Layer by layer</h2><p>Each small box is one layer, from first to last.</p>{st}' if st else "")+f'<h2>Models</h2>{table([(f,m) for m in f[4]])}{KEY}<p>See the design choices of: {" ".join(f'<a class="chip" href="#choices" data-pick="{m[0]}">{m[0]}</a>' for m in f[4])}</p>','<a href="#families">Model families</a>'))
 P.append(page("compare","Compare all models",f'<p class="lead">All the models in one table. Type to narrow it down.</p><input id="q" type="search" placeholder="Try: linear, MLA, MTP, 1M" aria-label="Filter models"><p id="cnt" class="note" aria-live="polite"></p>{table([(f,m) for f in FAM for m in f[4]],True)}{KEY}'))
-P.append(page("sources","Sources",'<p class="lead">Where the facts come from.</p><ul><li><b>Models:</b> each model\'s published settings file, read on 3 December 2026. Click a model\'s name to see it. Llama and Gemma 3 come from copies by Unsloth.</li><li><b>Filling gaps:</b> for Llama 4, Gemma 4, Nemotron, DeepSeek-V4, Mixtral, MiniMax and Kimi Linear, some details come from the published model code.</li><li><b>How designs work:</b> the articles below. Some general explanations, such as the good and bad points, don\'t have a listed source.</li><li><b>Precision:</b> how each model was published.</li><li><b>Glossary:</b> general explanations, written without listed sources.</li><li><b>Pictures:</b> the pictures on the Context, Design choices, Model training and Adapting a model pages use small made-up examples to show the idea.</li><li><b>Simulator:</b> the parts, sizes and layer order come from the settings. The words, scores, expert picks and chances are made up. KV cache sizes are estimates.</li><li><b>Not checked:</b> anything marked &ldquo;?&rdquo;.</li></ul><h2>About this site</h2><p>Model and company names belong to their owners. This site isn\'t connected to them or approved by them.</p><p>The <a href="https://github.com/cylewitruk/llm-anatomy">source</a> is on GitHub. The code is under the MIT license, and the text and pictures are under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p><h2>Articles</h2><ul>'+"".join(f'<li><a href="{u}">{n}</a></li>' for n,u in SRC+A.SRC)+"</ul>"))
+ALLSRC=SRC+A.SRC; ALLSRC+=[(n,u) for L in PAGE_SRC.values() for n,u,_ in L if u not in {x[1] for x in ALLSRC}]; ALLSRC=list(dict((u,(n,u)) for n,u in reversed(ALLSRC)).values())[::-1]
+P.append(page("sources","Sources",'<p class="lead">Where the facts come from.</p><ul><li><b>Models:</b> each model\'s published settings file, read on 3 December 2026. Click a model\'s name to see it. Llama and Gemma 3 come from copies by Unsloth.</li><li><b>Filling gaps:</b> for Llama 4, Gemma 4, Nemotron, DeepSeek-V4, Mixtral, MiniMax and Kimi Linear, some details come from the published model code.</li><li><b>How designs work:</b> the articles below. Some general explanations, such as the good and bad points, don\'t have a listed source.</li><li><b>Precision:</b> how each model was published.</li><li><b>Glossary:</b> general explanations, written without listed sources.</li><li><b>Pictures:</b> the pictures on the Context, Design choices, Model training and Adapting a model pages use small made-up examples to show the idea.</li><li><b>Simulator:</b> the parts, sizes and layer order come from the settings. The words, scores, expert picks and chances are made up. KV cache sizes are estimates.</li><li><b>Not checked:</b> anything marked &ldquo;?&rdquo;.</li></ul><h2>About this site</h2><p>Model and company names belong to their owners. This site isn\'t connected to them or approved by them.</p><p>The <a href="https://github.com/cylewitruk/llm-anatomy">source</a> is on GitHub. The code is under the MIT license, and the text and pictures are under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p><h2>Articles</h2><ul>'+"".join(f'<li><a href="{u}">{n}</a></li>' for n,u in ALLSRC)+"</ul>"))
 nav=lambda i,t,c="": f'<a class="{c}" href="#{i}">{t}</a>'
 NAV=nav("home","Start here")+nav("text","Tokenization and text generation")+nav("context",ADAPT["context"][0])+nav("glossary","Glossary")+nav("choices","Design choices")+"".join(nav(c[0],c[1],"sub")+(nav("moe",ADAPT["moe"][0],"sub") if c[0]=="thinking" else "") for c in CHOICES)+nav("simulator","Model simulator","star")+"".join(f'<b>{g}</b>'+"".join(nav(k,ADAPT[k][0]) for k in ids) for g,ids in A.GROUPS)+'<b>Model families</b>'+nav("families","Overview")+"".join(nav(f[0],f[1]) for f in FAM)+'<b>More</b>'+nav("compare","Compare all models")+nav("sources","Sources")
 CSS='''
