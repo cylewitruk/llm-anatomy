@@ -52,17 +52,29 @@ def from_config(m):
     if g("moe_intermediate_size"): o["ef"] = g("moe_intermediate_size")
     if g("moe_latent_size"): o["lat"] = g("moe_latent_size")
     if g("kv_lora_rank"): o["mla"] = c["kv_lora_rank"] + (g("qk_rope_head_dim") or 0)
+    if g("kv_lora_rank") and g("qk_rope_head_dim"): o["mlaPos"] = c["qk_rope_head_dim"]
     if g("index_head_dim") and "s" in a: o["idx"] = c["index_head_dim"]
+    if g("indexer_head_dim") and "s" in a: o["idx"] = c["indexer_head_dim"] * (g("indexer_kv_heads") or 1)
+    if g("indexer_compress_ratio") and "s" in a: o["ib"] = c["indexer_compress_ratio"]
+    if g("num_global_key_value_heads"): o["KVg"] = c["num_global_key_value_heads"]
+    if g("global_head_dim"): o["hdg"] = c["global_head_dim"]
     if la: o["sum"] = la["num_heads"] * la["head_dim"] ** 2
     elif g("linear_num_value_heads"): o["sum"] = c["linear_num_value_heads"] * c["linear_key_head_dim"] * c["linear_value_head_dim"]
     if pat: o["sum"] = c["mamba_num_heads"] * c["mamba_head_dim"] * c["ssm_state_size"]
     if g("state_size"): o["sum"] = c["hidden_size"] * c["expand"] * c["state_size"]
+    # a recurrent layer also keeps its last few inputs for a short convolution
+    if la: o["conv"] = 3 * la["num_heads"] * la["head_dim"] * la["short_conv_kernel_size"]
+    elif g("linear_num_value_heads"): o["conv"] = (2 * c["linear_num_key_heads"] * c["linear_key_head_dim"] + c["linear_num_value_heads"] * c["linear_value_head_dim"]) * c["linear_conv_kernel_dim"]
+    if pat: o["conv"] = (c["mamba_num_heads"] * c["mamba_head_dim"] + 2 * c["n_groups"] * c["ssm_state_size"]) * c["conv_kernel"]
+    if g("state_size"): o["conv"] = c["hidden_size"] * c["expand"] * c["conv_kernel"]
     if "w" in a: o["win"] = c["sliding_window"]
     if "b" in a: o["blk"] = c["attention_chunk_size"]
     if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget")
     if (g("n_group") or 1) > 1: o["grp"], o["gk"] = c["n_group"], c["topk_group"]
     if "shared" in (g("indexer_types") or []): o["share"] = "".join("1" if x == "shared" else "0" for x in c["indexer_types"][:L])
     o["lanes"] = g("hc_mult") or g("hc_count") or 1
+    if g("linear_num_key_heads"): o["LKH"] = c["linear_num_key_heads"]
+    if g("hc_count"): o["gres"] = 1   # gated residual: streams are read and written through gates, not mixed
     if g("ngram_size"): o["ngram"] = c["ngram_size"]
     return o
 

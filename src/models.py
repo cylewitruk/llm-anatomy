@@ -44,11 +44,13 @@ def sim(m):
     if m["bits"] and "experts" in m["bits"]: s["ebits"] = m["bits"]["experts"]
     if m["mtp"]["status"] == "not checked": s["mtpq"] = 1
     if "mla" in kv: s["mla"], s["mlaRaw"] = kv["mla"]["latent"], kv["mla"]["full"]
-    for src, pairs in ((kv, {"indexKey": "idx", "state": "sum"}), (at, {"window": "win", "chunk": "blk", "topK": "top", "linearHeads": "LH", "linearName": "lname"}), (e or {}, {"groups": "grp", "groupsKept": "gk", "latentSize": "lat"}), (m, {"ngram": "ngram"})):
+    if "position" in kv.get("mla", {}): s["mlaPos"] = kv["mla"]["position"]
+    for src, pairs in ((kv, {"indexKey": "idx", "state": "sum", "conv": "conv"}), (at, {"window": "win", "chunk": "blk", "topK": "top", "indexBlock": "ib", "linearHeads": "LH", "linearKeyHeads": "LKH", "linearName": "lname"}), (h, {"globalKvHeads": "KVg", "globalSize": "hdg"}), (e or {}, {"groups": "grp", "groupsKept": "gk", "latentSize": "lat"}), (m, {"ngram": "ngram"})):
         for k, v in pairs.items():
             if k in src: s[v] = src[k]
     if kv.get("sizeKnown") is False: s["noSize"] = 1
     if m.get("oneJobPerLayer"): s["one"] = 1
+    if m.get("residualKind") == "gated": s["gres"] = 1
     if any(r.get("sharedIndex") for r in rows): s["share"] = "".join("1" if r.get("sharedIndex") else "0" for r in rows)
     return s
 

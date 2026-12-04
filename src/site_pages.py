@@ -88,7 +88,7 @@ def html_ascii(t): return t.encode("ascii", "xmlcharrefreplace").decode()
 def ld(x): return '<script type="application/ld+json">' + json.dumps(x, separators=(",", ":")).replace("</", "<\\/") + "</script>"
 
 
-def labels(i, title, desc, names, gloss):
+def labels(i, title, desc, names, gloss, parent):
     """Labels that tell search engines what a page is (schema.org)."""
     url = SITE + URL[i]; site = {"@type": "WebSite", "name": "LLM Anatomy", "url": SITE}
     kind = {"home": "WebSite", "glossary": "DefinedTermSet", "simulator": "WebApplication", "families": "CollectionPage", "choices": "CollectionPage", "compare": "WebPage", "sources": "WebPage"}.get(i, "TechArticle")
@@ -100,8 +100,7 @@ def labels(i, title, desc, names, gloss):
     out = [ld(x)]
     if i != "home":
         trail = [("Start here", "home")]
-        if i in {c[0] for c in CHOICES}: trail.append((names["choices"], "choices"))
-        if i in {f[0] for f in FAM}: trail.append((names["families"], "families"))
+        if i in parent: trail.append((names[parent[i]], parent[i]))
         trail.append((names[i], i))
         out.append(ld({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": k + 1, "name": n, "item": SITE + URL[p]} for k, (n, p) in enumerate(trail)]}))
     return "".join(out)
@@ -113,6 +112,7 @@ def terms_js(page, where, href): return "<script>var TERMS=" + json.dumps(terms.
 def write(order, bodies, pops, nav, css, sim_js, choices_js, adapt_js, flow_js, site_js, pick_js, gloss):
     sim_js, choices_js, adapt_js, flow_js, site_js = map(js_ascii, (sim_js, choices_js, adapt_js, flow_js, site_js)); assert css.isascii() and pick_js.isascii()
     pages = {re.search(r'id="([^"]+)"', b).group(1): b for b in bodies}; where = anchors(pages)
+    parent = {i: m.group(1) for i, b in pages.items() if (m := re.search(r'<p class="crumb"><a href="#([\w-]+)"', b)) and m.group(1) != "home"}   # search engines get the same trail as the page
     pages = {i: terms.link(b, i, where) for i, b in pages.items()}; pops = terms.link("".join(pops), "choices", where)
     names = {i: re.search(r'data-t="([^"]+)"', b).group(1) for i, b in pages.items()}; names["home"] = "Start here"
     assert set(pages) == set(URL) == set(META)
@@ -127,6 +127,8 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, adapt_js, flow_js, 
         base = "../" * URL[i].count("/"); t, desc = META[i]; title = t if i == "home" else f"{t} | LLM Anatomy"; url = SITE + URL[i]; e = lambda x: html.escape(x, quote=True)
         cur = f'href="{base + URL[i] or "./"}"'
         menu = relink(nav, i, where, base).replace(cur, cur + ' aria-current="page"', 1)
+        f = menu.find('<details class="fam">')
+        if f < menu.find('aria-current') < menu.find('</details>', f): menu = menu.replace('<details class="fam">', '<details class="fam" open>', 1)   # a family page keeps its list open
         body = relink(body, i, where, base).replace('class="page"', 'class="page on"', 1)
         extra = relink(pops, i, where, base) if i == "choices" else ""
         js = [f'<script>{pick_js}</script>'] if i == "choices" else []
@@ -142,7 +144,7 @@ def write(order, bodies, pops, nav, css, sim_js, choices_js, adapt_js, flow_js, 
         head = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{old}<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}">'
                 f'<meta property="og:site_name" content="LLM Anatomy"><meta property="og:type" content="{"website" if i == "home" else "article"}"><meta property="og:title" content="{e(t)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="LLM Anatomy: how large language models are built"><meta name="twitter:card" content="summary_large_image">'
                 + (f'<meta name="google-site-verification" content="{GOOGLE}">' if i == "home" else "") +
-                f'{icons(base)}{labels(i, t, desc, names, gloss)}<link rel="stylesheet" href="{base}{ver["style.css"]}"></head>')
+                f'{icons(base)}{labels(i, t, desc, names, gloss, parent)}<link rel="stylesheet" href="{base}{ver["style.css"]}"></head>')
         page = f'{head}<body class="nojs"><aside><details open><summary>&#9776; {names[i]}</summary><a class="ttl" href="{base or "./"}">LLM Anatomy</a><nav aria-label="Pages">{menu}</nav></details></aside><main>{body}</main>{extra}{"".join(js)}</body></html>'
         (OUT / URL[i]).mkdir(parents=True, exist_ok=True); (OUT / URL[i] / "index.html").write_text(html_ascii(page))
     (OUT / "404.html").write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | LLM Anatomy</title><meta name="robots" content="noindex">{icons("/llm-anatomy/")}<link rel="stylesheet" href="/llm-anatomy/{ver["style.css"]}"></head><body style="display:block"><main style="margin:0 auto"><h1>Page not found</h1><p class="lead">That page isn\'t here. It may have moved.</p><p><a href="/llm-anatomy/">Go to the start page</a></p></main></body></html>')

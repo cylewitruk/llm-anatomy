@@ -6,14 +6,14 @@ An interactive, plain-language guide to how large language models are built. Exp
 
 ## What's inside
 
-- **Tokenization and text generation:** how text becomes tokens and numbers, and how numbers become text. It has a working tokenizer to try.
-- **Context and conversations:** what a model really reads in a chat, and how caching and compaction work.
-- **Glossary:** common terms in plain words.
-- **Design choices:** how each part of a model works, with pictures you can play with.
-- **Model training:** how a model learns, what it learns from, and how it becomes a helpful assistant.
-- **Adapting a model:** how to make a model better at one subject, how to make it smaller by removing parts, how a big model can teach a small one, how to blend several models into one, how one habit can be taken out of a model, and how to test the result.
+- **The basics:** how text becomes tokens and numbers, and back again, with a working tokenizer to try. Also what a model really reads in a chat, and how caching and compaction work.
+- **Inside the model:** how each part of a model works, with pictures you can play with.
+- **Training:** how a model learns, what it learns from, how training is spread over many chips, and how it becomes a helpful assistant.
+- **Smaller and faster:** fewer bits per number, guessing ahead, removing parts, and how a big model can teach a small one.
+- **Changing a model:** how to make a model better at one subject, how to blend several models into one, how one habit can be taken out of a model, and how to test the result.
 - **Model simulator:** follow a sentence through a model, step by step.
 - **Model families:** 35 models in 11 families, and what makes them different.
+- **Glossary:** common terms in plain words.
 
 Model facts come from published settings. The simulator's words, scores and expert picks are made up to show how things work, and the site says so.
 
@@ -46,7 +46,7 @@ python3 src/check_models.py
 | `src/glossary.py` | Glossary terms |
 | `src/terms.py` | Links terms to the page that explains them, or shows their glossary entry as a tip |
 | `src/choices.js`, `src/choices.css` | Pictures on the design choice pages |
-| `src/adapt_data.py`, `src/adapt.js` | Text and pictures for the pages about training and adapting a model |
+| `src/adapt_data.py`, `src/adapt.js` | Text and pictures for the pages about training, shrinking and changing a model |
 | `src/sim.js`, `src/sim.css` | The simulator |
 | `src/models.py` | Turns `models.json` into tables, choices and simulator settings |
 | `src/check_models.py` | Compares `models.json` with the published settings |
