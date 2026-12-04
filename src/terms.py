@@ -15,7 +15,7 @@ GUIDE = {
     r"grouped-query attention|GQA|multi-query attention|MQA": "memory-grouped-query-attention",
     r"multi-head latent attention|MLA": "memory-multi-head-latent-attention", r"recurrent state": "memory-recurrent-state",
     r"[Dd]ense FFNs?": "thinking-dense-ffn", r"FFNs?|MLP|feed-forward networks?": "thinking", r"MoE with a shared expert|shared experts?": "thinking-moe-with-a-shared-expert",
-    r"[Mm]ixture of experts(?: \(MoE\))?|MoE|experts?": "thinking-mixture-of-experts", r"hash routing": "thinking-hash-routing", r"[Ll]atent ?MoE": "thinking-latent-moe",
+    r"[Mm]ixture of experts(?: \(MoE\))?|MoE|experts?": "moe", r"load balancing": "moe-load-balancing", r"capacity factor": "moe-capacity-factor", r"upcycling|upcycled": "moe-upcycling", r"active (?:parameters|weights)": "g-active-parameters", r"hash routing": "thinking-hash-routing", r"[Ll]atent ?MoE": "thinking-latent-moe",
     r"rotary embeddings|RoPE": "position-rotary-embeddings", r"RoPE scaling|YaRN": "position-rope-scaling", r"[Nn]o positional encoding(?: \(NoPE\))?|NoPE": "position-no-positional-encoding",
     r"positional encoding": "position", r"residual (?:streams?|connections?)": "shortcuts", r"hyper-connections": "shortcuts-hyper-connections",
     r"speculative decoding": "guessing", r"[Mm]ulti-token prediction(?: \(MTP\))?|MTP": "guessing-multi-token-prediction", r"draft models?": "guessing-draft-model", r"block drafting": "guessing-block-drafting", r"prompt lookup": "guessing-prompt-lookup",
@@ -25,7 +25,7 @@ GUIDE = {
 }
 # Short labels in model tables and layer keys
 LABEL = {r"full": "attention-full-attention", r"(?:sliding )?window": "attention-sliding-window-attention", r"chunked": "attention-chunked-attention", r"sparse": "attention-sparse-attention", r"linear": "attention-linear-attention", r"state space": "attention-state-space-model", r"compressed": "attention-compressed-attention", r"state": "memory-recurrent-state"}
-BASIC = {"attention", "thinking-mixture-of-experts", "g-token", "g-layer", "g-gpu", "g-parameters"}   # everywhere, so linked once per page
+BASIC = {"attention", "moe", "g-token", "g-layer", "g-gpu", "g-parameters"}   # everywhere, so linked once per page
 HERE = {("evaluation", "g-benchmark"), ("evaluation", "g-regression-test"), ("distillation", "g-exposure-bias"), ("distillation", "g-capacity-gap"), ("distillation", "g-subliminal-learning"), ("distillation", "g-self-distillation"), ("context", "g-stateless"), ("context", "g-context-window"), ("context", "g-context-rot"), ("posttraining", "specializing-supervised-fine-tuning"), ("data", "g-crawler"), ("data", "g-common-crawl"), ("data", "g-robots-txt"), ("data", "g-knowledge-cutoff"), ("training", "g-checkpoint"), ("training", "g-pretraining")}   # (page, target): the page explains it itself
 LEAVE = {"Token", "Layer", "Prompt", "Training, validation and test sets", "Precision and recall"}   # glossary entries whose words are too common to link in the glossary
 

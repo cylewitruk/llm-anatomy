@@ -16,7 +16,7 @@ CHOICES=[
  ("Recurrent state","Linear attention and state space models keep one state that never grows. You can think of it as a fixed-size summary.","Memory stays the same however long the text is.","Old details fade.")]),
 ("thinking","Feed-forward network","Where does it work on what it found?","After attention, each layer works on the information in its feed-forward network, or FFN. It's also called an MLP. Most of a model's size is usually here.",[
  ("Dense FFN","All of it runs for every token.","Simple and predictable.","More knowledge means more work for every token."),
- ("Mixture of experts (MoE)","Many smaller FFNs, called experts. A router picks a few for each token.","Knows a lot, but runs only a small part.","Needs a lot of memory."),
+ ("Mixture of experts (MoE)","Many smaller FFNs, called experts. A router picks a few for each token. The <a href=\"#moe\">Mixture of experts</a> page goes deeper.","Knows a lot, but runs only a small part.","Needs a lot of memory."),
  ("MoE with a shared expert","The same, plus one shared expert that every token uses.","The shared one covers common work, so the others can specialize.","A little more work per token."),
  ("Hash routing","Each word always goes to the same experts, using a fixed table. DeepSeek-V4 does this in its first layers.","No picking needed.","Ignores what the sentence is about."),
  ("Latent MoE","Shrinks the data first, so experts are cheaper and more can run. NVIDIA calls it LatentMoE.","More experts for the same cost.","Extra shrink and grow steps.")]),

@@ -108,7 +108,7 @@ function reveal(c){var k=document.querySelector('[data-ctrl="'+c+'"] .tkr'),b=k&
 // Reserves room for the tallest version of each picture, so the page doesn't jump while the slider moves.
 var ROOM={};
 function reserve(c){var r=document.querySelector('[data-ctrl="'+c+'"] input[type=range]'),v=[].slice.call(document.querySelectorAll('.viz[data-c="'+c+'"]')),w=document.documentElement.clientWidth,was=S[c];if(!r||!v.length||!v[0].offsetParent||ROOM[c]===w)return;ROOM[c]=w;
- v.forEach(function(x){var h=0;x.style.minHeight='';for(var i=+r.min;i<=+r.max;i++){S[c]=i;x.innerHTML=DRAW[c](x.dataset.k);h=Math.max(h,x.offsetHeight)}x.style.minHeight=h+'px'});S[c]=was}
+ v.forEach(function(x){var h=0;x.style.minHeight='';for(var i=+r.min;i<=+r.max;i++){S[c]=i;x.innerHTML=DRAW[c](x.dataset.k);h=Math.max(h,Math.ceil(x.getBoundingClientRect().height))}x.style.minHeight=h+'px'});S[c]=was}
 function draw(c){ctrl(c);reveal(c);reserve(c);[].forEach.call(document.querySelectorAll('.viz[data-c="'+c+'"]'),function(x){x.innerHTML=DRAW[c](x.dataset.k);var e=x.querySelector('[data-end]');if(e)e.scrollTop=e.scrollHeight;if(c==='attention'){var v=x.querySelector('.vs'),g=v.firstChild;v.scrollLeft=(S.attention+.5)/T.length*g.getBoundingClientRect().width-v.clientWidth/2}})}
 function open(){var id=location.hash.slice(1),t=id&&document.getElementById(id),p=t&&t.closest('.page')||document.querySelector('.page.on');if(p&&DRAW[p.id])draw(p.id)}
 function stick(){var c=document.querySelector('.page.on .ctrl');if(c)c.classList.toggle('stuck',c.getBoundingClientRect().top<=(innerWidth<821?46:0)+1)}
