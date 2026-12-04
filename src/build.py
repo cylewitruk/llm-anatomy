@@ -1,6 +1,7 @@
 """Builds the site in docs/."""
 import html,json,re
-from guide_data import CHOICES,SRC
+from guide_data import CHOICES
+from paper_titles import TITLES
 from models import FAM,MODELS,PICK,ROOT,SPEC,families
 from glossary import G as GLOSS
 from choice_pages import MORE,SIDE,CTRL,INTRO,PLAIN,STATUS,WHICH,PAGE_SRC
@@ -24,7 +25,7 @@ def ex(m): return "None (dense FFN)" if not m[4] and "p" in SPEC[m[0]]["t"] else
 SHORT={"Full attention":"Every earlier word","Sliding window attention":"Only recent words","Sparse attention":"Only the best matches","Linear attention":"Keeps a running summary","Compressed attention":"Combines earlier words","State space model (SSM)":"Summary, no attention","Chunked attention":"Only the current chunk",
 "Multi-head attention (MHA)":"Most memory","Grouped-query attention (GQA)":"Less memory","Multi-head latent attention (MLA)":"Less memory","Recurrent state":"Never grows",
 "Dense FFN":"All of it runs","Mixture of experts (MoE)":"A few run","MoE with a shared expert":"A few, plus one","Hash routing":"A fixed table decides","Latent MoE":"Cheaper, so more run",
-"Rotary embeddings (RoPE)":"Used almost everywhere","RoPE scaling":"For longer text","No positional encoding (NoPE)":"Adds nothing",
+"Absolute position embeddings":"One list per position","Rotary embeddings (RoPE)":"Used almost everywhere","RoPE scaling":"For longer text","No positional encoding (NoPE)":"Adds nothing",
 "Residual connection":"Most models","Hyper-connections":"More room",
 "Standard decoding":"One token a step","Multi-token prediction (MTP)":"Extra layers draft","Draft model":"Small model drafts","Block drafting":"Several at once","Prompt lookup":"Repeats what's there",
 "16-bit":"Best quality","8-bit":"Half the size","4-bit":"A quarter of the size","2-bit and below":"Tiny"}
@@ -59,7 +60,7 @@ def term(t):
 NT=sum(len(g[2]) for g in GLOSS)
 P.append(page("glossary","Glossary",f'<p class="lead">{NT} common terms for building and running language models, in plain words.</p><div class="gbar"><label>Find a term <input id="gq" type="search" placeholder="Try: cache, LoRA, MoE"></label><span class="gsort" role="group" aria-label="Order"><button data-o="topic" aria-pressed="true">By topic</button><button data-o="az" aria-pressed="false">A to Z</button></span><span id="gn" aria-live="polite"></span></div><p class="gtop">'+"".join(f'<a class="chip" href="#gt-{g[0]}">{g[1]}</a>' for g in GLOSS)+"</p>"+"".join(f'<section class="gtp" id="gt-{g[0]}"><h2 tabindex="-1">{g[1]}</h2><dl>{"".join(term(t) for t in g[2])}</dl></section>' for g in GLOSS)+'<section class="gtp gaz" hidden><h2>A to Z</h2><dl></dl></section><p class="none" id="gnone" hidden>No matching terms.</p>'))
 P.append(page("choices","Design choices",'<p class="lead">Click any choice to learn more, or pick a model to see what it uses. Each part also has its own page with pictures.</p>'+SEL+"".join(f'<section class="ch" id="c-{c[0]}"><h2 tabindex="-1"><a href="#{c[0]}">{c[1]}</a> <small>{PLAIN[c[0]]}</small></h2><p class="q">{c[3]}</p><div class="tls">'+"".join(tile(c[0],j,o) for j,o in enumerate(c[4]))+"</div>"+NONE+"</section>" for c in CHOICES)))
-VK={"Full attention":"full","Sliding window attention":"window","Chunked attention":"block","Sparse attention":"sparse","Linear attention":"linear","Compressed attention":"comp","State space model (SSM)":"ssm","Multi-head attention (MHA)":"normal","Grouped-query attention (GQA)":"gqa","Multi-head latent attention (MLA)":"mla","Recurrent state":"sum","Dense FFN":"plain","Mixture of experts (MoE)":"experts","MoE with a shared expert":"on","Hash routing":"word","Latent MoE":"latent","Rotary embeddings (RoPE)":"rope","RoPE scaling":"str","No positional encoding (NoPE)":"none","Residual connection":"one","Hyper-connections":"four","Standard decoding":"none","Multi-token prediction (MTP)":"mtp","Draft model":"draft","Block drafting":"block","Prompt lookup":"copy","16-bit":"16","8-bit":"8","4-bit":"4","2-bit and below":"2"}
+VK={"Absolute position embeddings":"abs","Full attention":"full","Sliding window attention":"window","Chunked attention":"block","Sparse attention":"sparse","Linear attention":"linear","Compressed attention":"comp","State space model (SSM)":"ssm","Multi-head attention (MHA)":"normal","Grouped-query attention (GQA)":"gqa","Multi-head latent attention (MLA)":"mla","Recurrent state":"sum","Dense FFN":"plain","Mixture of experts (MoE)":"experts","MoE with a shared expert":"on","Hash routing":"word","Latent MoE":"latent","Rotary embeddings (RoPE)":"rope","RoPE scaling":"str","No positional encoding (NoPE)":"none","Residual connection":"one","Hyper-connections":"four","Standard decoding":"none","Multi-token prediction (MTP)":"mtp","Draft model":"draft","Block drafting":"block","Prompt lookup":"copy","16-bit":"16","8-bit":"8","4-bit":"4","2-bit and below":"2"}
 PREF={"Sliding window attention":["Gemma 4 26B-A4B","Mistral 7B","gpt-oss-120b"],"Sparse attention":["GLM-5.3-Flash","DeepSeek-V3.2","Qwen3.8-Flash-Next"],"Grouped-query attention (GQA)":["GLM-4.5","Qwen3.8-27B","Llama 3.1 8B"],"Dense FFN":["Qwen3.8-27B","Llama 3.1 8B","Gemma 3 27B"]}   # models that mostly use the option
 def viz(c,k): return f'<div class="viz" data-c="{c}" data-k="{k}"><noscript>The pictures need JavaScript.</noscript></div>'
 def option(c,o,h='h2',tag='',note=''):
@@ -74,7 +75,7 @@ def side(cid,hd,rows,opts,h='h2',what='Choice'):
 def arrows(pv,nx): return '<div class="pn">'+"".join(f"<span>{x}</span>" for x in (pv,nx))+'</div>'
 def ctrl(cid,how,hint): return f'<p>{how}</p><div class="ctrl" data-ctrl="{cid}"><p><b class="try">Try it</b><span>{hint}</span><em>Stays here as you scroll</em></p><div class="cbody"></div></div>'
 def guide(cid,title,qn,plain,intro,body,names,crumb):
-    return page(cid,title,f'<div class="dcp"><p class="lead">{qn}</p><p class="plain">In plain words: {plain}</p><p>{intro}</p><p class="jump">{"".join(f"""<a class="chip" href="#{oslug(cid,n)}">{n}</a>""" if isinstance(n,str) else f"""<a class="chip" href="#{oslug(cid,n[0])}">{n[0]} {A.BADGE[n[1]]}</a>""" for n in names)}</p>{A.legend({n[1] for n in names if not isinstance(n,str)}) if any(not isinstance(n,str) for n in names) else ""}{body}</div>',crumb)
+    return page(cid,title,f'<div class="dcp"><p class="lead">{qn}</p><p class="plain">In plain words: {plain}</p><p>{intro}</p><p class="jump">{"".join(f"""<a class="chip" href="#{oslug(cid,n)}">{n}</a>""" if isinstance(n,str) else f"""<a class="chip" href="#{oslug(cid,n[0])}">{(n[0]+" "+A.BADGE[n[1]]).strip()}</a>""" for n in names)}</p>{A.legend({n[1] for n in names if not isinstance(n,str)}) if any(not isinstance(n,str) for n in names) else ""}{body}</div>',crumb)
 HOW='<h2>How to read the pictures</h2>'
 def stat(cid,n):
     """("use"|"research"|"older", replaced by, why) for a choice or an option."""
@@ -94,9 +95,14 @@ def with_status(cid,hd,rows,names):
     rows={k:v+[WORD[stat(cid,k)[0]]] for k,v in rows.items() if k in names}
     return hd+["Status"],rows
 def which(i,text): return A.more(i,"Which one should you use?",text) if text else ""
+def about(u,w=""):
+    """The page's own line about a source, else the paper's title and year on arXiv."""
+    if w: return f": {w}"
+    m=re.search(r"arxiv\.org/abs/([\d.]+)",u); t=TITLES.get(m.group(1)) if m else None
+    return f": <cite>&ldquo;{html.escape(t[0],quote=False)}&rdquo;</cite> ({t[1]})" if t else ""
 def sources(i,items):
     if not items: return ""
-    return A.more(i,"Sources",'<ul class="srcs">'+"".join(f'<li><a href="{u}">{n}</a>'+(f": {w}" if w else "")+'</li>' for n,u,w in items)+'</ul>')
+    return A.more(i,"Sources",'<ul class="srcs">'+"".join(f'<li><a href="{u}">{n}</a>{about(u,w)}</li>' for n,u,w in items)+'</ul>')
 def merged(first,more):
     have={u for _,u,_ in first}
     return first+[x for x in more if x[1] not in have]
@@ -121,7 +127,7 @@ def choice(i,c):
     names=[o[0] for o in order]+[n for n,_ in res]+[o[0] for o in older]
     hd,rows=with_status(cid,hd+more,rows,names)
     table=side(cid,hd,rows,[(n,) for n in names])
-    src=merged(PAGE_SRC.get(cid,[]),found(body+table))
+    url=dict(A.SRC); src=merged([(n,url[n],w) for n,w in PAGE_SRC.get(cid,[])],found(body+table))
     return guide(cid,title,qn,PLAIN[cid],intro,HOW+ctrl(cid,INTRO[cid],CTRL[cid])+extra+body+table+which(f"{cid}-which",WHICH.get(cid))+sources(f"{cid}-sources",src)+pn,[(n,stat(cid,n)[0]) for n in names],'<a href="#choices">Design choices</a>')
 def adapt(cid):
     title,qn,intro,parts,after=ADAPT[cid]
@@ -153,8 +159,7 @@ for f in FAM:
     st="".join(f'<h3>{m[0]}</h3>{strip(m[10])}' for m in f[4] if m[10])
     P.append(page(f[0],f[1],f'<p class="lead">{f[2]}</p><h2>What makes it different</h2><ul>{"".join(f"<li>{n}</li>" for n in f[3])}</ul>'+f'<h2>Try it in the simulator</h2><p>Pick a model to follow a sentence through it, step by step.</p><p class="tryl">{" ".join(f'<a class="chip" href="#simulator" data-run="{m[0]}">{m[0]}</a>' for m in f[4])}</p>'+(f'<h2>Layer by layer</h2><p>Each small box is one layer, from first to last.</p>{st}' if st else "")+f'<h2>Models</h2>{table([(f,m) for m in f[4]])}{KEY}<p>See the design choices of: {" ".join(f'<a class="chip" href="#choices" data-pick="{m[0]}">{m[0]}</a>' for m in f[4])}</p>','<a href="#families">Model families</a>'))
 P.append(page("compare","Compare all models",f'<p class="lead">All the models in one table. Type to narrow it down.</p><input id="q" type="search" placeholder="Try: linear, MLA, MTP, 1M" aria-label="Filter models"><p id="cnt" class="note" aria-live="polite"></p>{table([(f,m) for f in FAM for m in f[4]],True)}{KEY}'))
-ALLSRC=SRC+A.SRC; ALLSRC+=[(n,u) for L in PAGE_SRC.values() for n,u,_ in L if u not in {x[1] for x in ALLSRC}]; ALLSRC=list(dict((u,(n,u)) for n,u in reversed(ALLSRC)).values())[::-1]
-P.append(page("sources","Sources",'<p class="lead">Where the facts come from.</p><ul><li><b>Models:</b> each model\'s published settings file, read on 3 December 2026. Click a model\'s name to see it. Llama and Gemma 3 come from copies by Unsloth.</li><li><b>Filling gaps:</b> for Llama 4, Gemma 4, Nemotron, DeepSeek-V4, Mixtral, MiniMax and Kimi Linear, some details come from the published model code.</li><li><b>How designs work:</b> the articles below. Some general explanations, such as the good and bad points, don\'t have a listed source.</li><li><b>Precision:</b> how each model was published.</li><li><b>Glossary:</b> general explanations, written without listed sources.</li><li><b>Pictures:</b> the pictures on the Context, Design choices, Model training and Adapting a model pages use small made-up examples to show the idea.</li><li><b>Simulator:</b> the parts, sizes and layer order come from the settings. The words, scores, expert picks and chances are made up. KV cache sizes are estimates.</li><li><b>Not checked:</b> anything marked &ldquo;?&rdquo;.</li></ul><h2>About this site</h2><p>Model and company names belong to their owners. This site isn\'t connected to them or approved by them.</p><p>The <a href="https://github.com/cylewitruk/llm-anatomy">source</a> is on GitHub. The code is under the MIT license, and the text and pictures are under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p><h2>Articles</h2><ul>'+"".join(f'<li><a href="{u}">{n}</a></li>' for n,u in ALLSRC)+"</ul>"))
+P.append(page("sources","Sources",'<p class="lead">Where the facts come from.</p><ul><li><b>Models:</b> each model\'s published settings file, read on 3 December 2026. Click a model\'s name to see it. Llama and Gemma 3 come from copies by Unsloth.</li><li><b>Filling gaps:</b> for Llama 4, Gemma 4, Nemotron, DeepSeek-V4, Mixtral, MiniMax and Kimi Linear, some details come from the published model code.</li><li><b>How designs work:</b> the articles below. Some general explanations, such as the good and bad points, don\'t have a listed source.</li><li><b>Precision:</b> how each model was published.</li><li><b>Glossary:</b> general explanations, written without listed sources.</li><li><b>Pictures:</b> the pictures on the Context, Design choices, Model training and Adapting a model pages use small made-up examples to show the idea.</li><li><b>Simulator:</b> the parts, sizes and layer order come from the settings. The words, scores, expert picks and chances are made up. KV cache sizes are estimates.</li><li><b>Not checked:</b> anything marked &ldquo;?&rdquo;.</li></ul><h2>About this site</h2><p>Model and company names belong to their owners. This site isn\'t connected to them or approved by them.</p><p>The <a href="https://github.com/cylewitruk/llm-anatomy">source</a> is on GitHub. The code is under the MIT license, and the text and pictures are under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p><h2>Articles</h2><ul class="srcs">'+"".join(f'<li><a href="{u}">{n}</a>{about(u)}</li>' for n,u in A.SRC)+"</ul>"))
 nav=lambda i,t,c="": f'<a class="{c}" href="#{i}">{t}</a>'
 NAV=nav("home","Start here")+nav("text","Tokenization and text generation")+nav("context",ADAPT["context"][0])+nav("glossary","Glossary")+nav("choices","Design choices")+"".join(nav(c[0],c[1],"sub")+(nav("moe",ADAPT["moe"][0],"sub") if c[0]=="thinking" else "") for c in CHOICES)+nav("simulator","Model simulator","star")+"".join(f'<b>{g}</b>'+"".join(nav(k,ADAPT[k][0]) for k in ids) for g,ids in A.GROUPS)+'<b>Model families</b>'+nav("families","Overview")+"".join(nav(f[0],f[1]) for f in FAM)+'<b>More</b>'+nav("compare","Compare all models")+nav("sources","Sources")
 CSS='''

@@ -16,7 +16,7 @@ GUIDE = {
     r"multi-head latent attention|MLA": "memory-multi-head-latent-attention", r"recurrent state": "memory-recurrent-state",
     r"[Dd]ense FFNs?": "thinking-dense-ffn", r"FFNs?|MLP|feed-forward networks?": "thinking", r"MoE with a shared expert|shared experts?": "thinking-moe-with-a-shared-expert",
     r"[Mm]ixture of experts(?: \(MoE\))?|MoE|experts?": "moe", r"load balancing": "moe-load-balancing", r"capacity factor": "moe-capacity-factor", r"upcycling|upcycled": "moe-upcycling", r"active (?:parameters|weights)": "g-active-parameters", r"hash routing": "thinking-hash-routing", r"[Ll]atent ?MoE": "thinking-latent-moe",
-    r"rotary embeddings|RoPE": "position-rotary-embeddings", r"RoPE scaling|YaRN": "position-rope-scaling", r"[Nn]o positional encoding(?: \(NoPE\))?|NoPE": "position-no-positional-encoding",
+    r"absolute position embeddings?": "position-absolute-position-embeddings", r"rotary embeddings|RoPE": "position-rotary-embeddings", r"RoPE scaling|YaRN": "position-rope-scaling", r"[Nn]o positional encoding(?: \(NoPE\))?|NoPE": "position-no-positional-encoding",
     r"positional encoding": "position", r"residual (?:streams?|connections?)": "shortcuts", r"hyper-connections": "shortcuts-hyper-connections",
     r"speculative decoding": "guessing", r"[Mm]ulti-token prediction(?: \(MTP\))?|MTP": "guessing-multi-token-prediction", r"draft models?": "guessing-draft-model", r"block drafting": "guessing-block-drafting", r"prompt lookup": "guessing-prompt-lookup",
     r"quantization|quantized": "bits", r"tokenization|tokenizers?": "t-tokens", r"token IDs?|embeddings?": "t-ids", r"logits?": "t-scores", r"chat templates?": "t-chat",
@@ -30,7 +30,7 @@ HERE = {("evaluation", "g-benchmark"), ("evaluation", "g-regression-test"), ("di
 LEAVE = {"Token", "Layer", "Prompt", "Training, validation and test sets", "Precision and recall"}   # glossary entries whose words are too common to link in the glossary
 
 VOID = {"br", "hr", "img", "input", "meta", "link"}
-OFF = {"a", "button", "h1", "h2", "h3", "label", "select", "noscript", "script", "style", "svg", "code", "textarea", "dt", "summary"}   # no links inside these
+OFF = {"a", "button", "h1", "h2", "h3", "label", "select", "noscript", "script", "style", "svg", "code", "textarea", "dt", "summary", "cite"}   # no links inside these
 
 slug = lambda t: "g-" + re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")
 

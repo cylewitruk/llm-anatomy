@@ -71,6 +71,7 @@ G=[
  ("Upcycling","sparse upcycling","Turning a trained dense model into a mixture of experts by copying its feed-forward network.","moe-upcycling"),
  ("Expert offloading","","Keeping some experts in slower memory and loading them when needed.","moe-expert-offloading"),
 ("Positional encoding","","How a model is told where each token is.","position"),
+("Absolute position embeddings","learned positions, sinusoidal positions","A list of numbers for each position, added to each token at the start. Older models used them.","position-absolute-position-embeddings"),
 ("RoPE","rotary position embedding","A common way to mark position: it rotates a token's numbers by an amount that depends on where it is.","position-rotary-embeddings"),
 ("YaRN","","A way to stretch RoPE so a model can handle longer text than it was first trained on.","position-rope-scaling"),
 ("Multi-query attention","MQA","All heads share one set of keys and values, which saves a lot of memory.","memory"),
