@@ -1,6 +1,6 @@
 """Trains the small byte-pair encoding (BPE) tokenizer used on the text page. It's a real tokenizer, just with a small vocabulary.
 
-Two extra rules keep the pieces easy to read (see `allowed`), because a small sample would otherwise be learned as whole Chinese or Japanese sentences."""
+Two extra rules keep the pieces easy to read (see `allowed`), because a small sample would otherwise be learned as whole Chinese, Japanese or Korean sentences."""
 import unicodedata
 from collections import Counter, defaultdict
 
@@ -23,8 +23,8 @@ def words(text):
 
 
 def allowed(b):
-    """True for whole characters, at most CJK_MAX of them Chinese or Japanese, or for a piece of one character."""
-    try: return sum("\u3040" <= c <= "\u30ff" or "\u4e00" <= c <= "\u9fff" for c in b.decode()) <= CJK_MAX
+    """True for whole characters, at most CJK_MAX of them Chinese, Japanese or Korean, or for a piece of one character."""
+    try: return sum("\u3040" <= c <= "\u30ff" or "\u4e00" <= c <= "\u9fff" or "\uac00" <= c <= "\ud7a3" for c in b.decode()) <= CJK_MAX
     except UnicodeDecodeError: return b[0] >= 0x80 and all(0x80 <= x < 0xC0 for x in b[1:])
 
 
