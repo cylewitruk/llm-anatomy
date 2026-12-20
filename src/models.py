@@ -60,7 +60,9 @@ def sim(m):
     if "pickBlock" in at: s["pb"] = at["pickBlock"]
     if "localBlocks" in at: s["plb"] = at["localBlocks"]
     if kv.get("oneVector"): s["kvl"] = 1
-    if any(r.get("sharedKV") for r in rows): s["kvs"] = "".join("1" if r.get("sharedKV") else "0" for r in rows)
+    if any(r.get("sharedKV") or r.get("kvFrom") for r in rows): s["kvs"] = "".join("1" if r.get("sharedKV") or r.get("kvFrom") else "0" for r in rows)
+    # kvFrom names the (1-based) layer whose cache a layer reads, when it isn't the nearest one before it
+    if any(r.get("kvFrom") for r in rows): s["kvsrc"] = [r["kvFrom"] - 1 if r.get("kvFrom") else i for i, r in enumerate(rows)]
     if "ngramLayers" in m: s["ngl"] = m["ngramLayers"]
     if "candidates" in at: s["cand"] = [at["candidates"][k] for k in ("layer", "blocks", "blockSize")]
     if m["mtp"].get("kind") == "block": s["guess"] = "block"
