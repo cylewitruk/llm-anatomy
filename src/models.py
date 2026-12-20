@@ -39,7 +39,7 @@ def sim(m):
     s = dict(n=m["name"], fam=m["family"], L=len(rows), d=m["hiddenSize"], v=m["vocabulary"], ctx=length(m["contextWindow"]), hf=m["huggingFace"],
              H=h.get("count", 0), KV=h.get("kvHeads", 0), hd=h.get("size", 0), lanes=m["residualStreams"],
              a="".join(ATTENTION[r.get("attention")] for r in rows), t="".join(FFN[r.get("ffn")] for r in rows), p="".join(POSITION[r.get("position")] for r in rows),
-             E=e["experts"] if e else 0, K=e["perToken"] if e else 0, on=1 if e and e["sharedExpert"] in ("yes", "dense FFN") else 0,
+             E=e["experts"] if e else 0, K=e["perToken"] if e else 0, on=e.get("sharedCount", 1) if e and e["sharedExpert"] in ("yes", "dense FFN") else 0,
              ff=m.get("ffn", {}).get("denseSize", 0), ef=e["size"] if e else 0,
              mtp=m["mtp"].get("layers", 0), mtpd=m["mtp"].get("depth", 0), bits=m["bits"]["main"] if m["bits"] else 0)
     if e and e["sharedExpert"] == "dense FFN": s["onPlain"] = 1
@@ -54,6 +54,7 @@ def sim(m):
     if m.get("oneJobPerLayer"): s["one"] = 1
     # Streams that are read and written with weights, but not mixed. "wide" streams also fade a little at each write.
     if m.get("residualKind") in ("gated", "wide"): s["gres"] = 1
+    if m.get("residualKind") == "attention": s["ares"] = m["residualBlock"]
     if "c" in s["a"]: s["cr"] = at.get("csaRatio", 4)
     if at.get("sparseWindow"): s["sw"] = 1
     if kv.get("oneVector"): s["kvl"] = 1
@@ -84,7 +85,7 @@ def choices(s):
     if p & {"r", "y"}: y["Rotary embeddings (RoPE)"] = "y"
     if "y" in p: y["RoPE scaling"] = "y"
     if "n" in p: y["No positional encoding (NoPE)"] = "y"
-    y["Hyper-connections" if s["lanes"] > 1 else "Residual connection"] = "y"
+    y["Attention residuals" if s.get("ares") else "Hyper-connections" if s["lanes"] > 1 else "Residual connection"] = "y"
     if s.get("kvs"): y["Cross-layer KV sharing"] = "y"
     if s.get("guess") == "block": y["Block drafting"] = "y"
     elif s.get("mtpq"): y["Multi-token prediction (MTP)"] = "q"
@@ -111,7 +112,7 @@ def notes_label(s):
 def row(m, s):
     """One row of the model tables: (name, layers, attention, KV cache, experts, used, shared expert, context window, MTP, Hugging Face, layer strip)."""
     e = moe(m); g = m["mtp"]["status"]
-    on = "-" if not e else {"yes": "1", "dense FFN": "Dense FFN", "not listed": "None listed", "none": "None"}[e["sharedExpert"]]
+    on = "-" if not e else {"yes": str(s["on"]), "dense FFN": "Dense FFN", "not listed": "None listed", "none": "None"}[e["sharedExpert"]]
     strip = None
     if m["showLayers"]:
         swap = str.maketrans("H", "e")

@@ -46,7 +46,10 @@
       "about": "Moonshot AI's models. K2 is very close to DeepSeek-V3.",
       "points": [
         "K2 uses DeepSeek-V3's design with more experts: 384 instead of 256.",
-        "Kimi Linear mixes linear and full attention. GLM-5.3-Flash uses the same kind of linear attention, Kimi Delta Attention (KDA)."
+        "Kimi Linear mixes linear and full attention. GLM-5.3-Flash uses the same kind of linear attention, Kimi Delta Attention (KDA).",
+        "K3.1 Pro is far bigger: 2.8T numbers in all, 104B used per token. Of its 93 layers, 69 use KDA and 24 use sparse attention (DeepSeek's DSA, on MLA): mostly 3 KDA layers, then 1 sparse, with an extra sparse layer at the end.",
+        "It has 896 experts and uses 16, plus 2 shared ones. The picked experts work on a shrunk copy (latent MoE).",
+        "It uses attention residuals. Every 12 layers, the running total is saved and a new one starts. Each layer reads a learned mix of the saved totals and the current one."
       ]
     },
     {
@@ -518,6 +521,30 @@
       "bits": {"main": 16},
       "showLayers": false,
       "layers": [{"count": 64, "attention": "full", "position": "RoPE", "ffn": "dense"}]
+    },
+    {
+      "name": "Kimi-K3.1-Pro",
+      "family": "kimi",
+      "huggingFace": "moonshotai/Kimi-K3.1-Pro",
+      "config": "configs/Kimi-K3.1-Pro.json",
+      "contextWindow": 1048576,
+      "vocabulary": 163840,
+      "hiddenSize": 7168,
+      "residualStreams": 1, "residualKind": "attention", "residualBlock": 12,
+      "heads": {"count": 96, "kvHeads": 96, "size": 128},
+      "kvCache": {"mla": {"latent": 576, "full": 30720, "position": 64}, "indexKey": 128, "state": 1572864, "conv": 110592},
+      "attention": {"topK": 2048, "linearHeads": 96, "linearName": "Kimi Delta Attention (KDA)"},
+      "ffn": {"denseSize": 33792, "moe": {"experts": 896, "perToken": 16, "size": 3072, "sharedExpert": "yes", "sharedCount": 2, "latentSize": 3584}},
+      "mtp": {"status": "none"},
+      "bits": {"main": 16, "experts": 4},
+      "showLayers": true,
+      "layers": [
+        {"count": 1, "attention": "linear", "ffn": "dense"},
+        {"count": 2, "attention": "linear", "ffn": "MoE"},
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+        {"repeat": 22, "of": [{"count": 3, "attention": "linear", "ffn": "MoE"}, {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"}]},
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"}
+      ]
     },
     {
       "name": "Kimi-K2.5",

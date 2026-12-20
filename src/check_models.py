@@ -56,7 +56,7 @@ def mistral_hybrid(p):
         "wide_residual_max_forget": p["residual"]["wide_residual"]["retention"]["max_forget"],
         "n_routed_experts": moe["num_experts"], "num_experts_per_tok": moe["num_experts_per_tok"],
         "moe_intermediate_size": moe["expert_hidden_dim"], "moe_latent_size": moe["expert_latent_dim"],
-        "shortcut_moe": moe["shortcut_moe_pos1"],
+        "shortcut_moe": moe["shortcut_moe_pos1"], "num_shared_experts": moe["num_shared_experts"],
     }
 
 
@@ -70,7 +70,7 @@ def from_config(m):
     squeezed = g("compress_ratios"); o["KV"] = 1 if squeezed else g("num_key_value_heads") or H
     if g("head_dim"): o["hd"] = g("head_dim")
     pat = g("hybrid_override_pattern") or ("".join({"mamba": "M", "moe": "E", "attention": "*"}[x] for x in g("layers_block_type")) if g("layers_block_type") else None)
-    lt, la = g("layer_types"), g("linear_attn_config")
+    lt, la, dsa = g("layer_types"), g("linear_attn_config"), g("dsa_config") or {}
     # DeepSeek-V4.x: 0 is a sliding window only, and r squeezes r tokens into one (1 keeps every token, 128 is HCA)
     if squeezed: a = "".join("w" if x == 0 else "s" if x == 1 else "h" if x == 128 else "c" for x in squeezed[:L])
     elif pat: a = "".join({"M": "m", "*": "f", "E": "-"}[x] for x in pat)
@@ -80,7 +80,7 @@ def from_config(m):
         # index_topk_pattern: per layer, F or S is sparse (own or shared picks), D is dense
         sparse = g("index_topk_pattern") or ["F" if g("indexer_budget") else "D"] * L
         a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "sliding_attention": "w", "full_attention": "s" if sparse[i] in "FS" else "f"}[x] for i, x in enumerate(lt))
-    elif la: a = "".join("f" if i + 1 in la["full_attn_layers"] else "l" for i in range(L))
+    elif la: a = "".join("s" if i + 1 in dsa.get("dsa_layers", []) else "f" if i + 1 in la["full_attn_layers"] else "l" for i in range(L))
     elif g("full_attention_interval"): a = "".join("f" if (i + 1) % c["full_attention_interval"] == 0 else "l" for i in range(L))
     elif g("sliding_window_pattern"): a = "".join("f" if (i + 1) % c["sliding_window_pattern"] == 0 else "w" for i in range(L))
     elif g("index_topk"): a = "s" * L
@@ -104,10 +104,11 @@ def from_config(m):
     else: k = g("first_k_dense_replace") or 0; t = "p" * k + "e" * (L - k)
     o["t"] = t
     if g("moe_intermediate_size"): o["ef"] = g("moe_intermediate_size")
-    if g("moe_latent_size"): o["lat"] = g("moe_latent_size")
+    if g("moe_latent_size") or g("routed_expert_hidden_size"): o["lat"] = g("moe_latent_size") or g("routed_expert_hidden_size")
     if g("kv_lora_rank"): o["mla"] = c["kv_lora_rank"] + (g("qk_rope_head_dim") or 0)
     if g("kv_lora_rank") and g("qk_rope_head_dim"): o["mlaPos"] = c["qk_rope_head_dim"]
     if g("index_head_dim") and set("sc") & set(a): o["idx"] = c["index_head_dim"]
+    if dsa and "s" in a: o["idx"] = dsa["index_head_dim"]
     if g("indexer_head_dim") and "s" in a: o["idx"] = c["indexer_head_dim"] * (g("indexer_kv_heads") or 1)
     if g("indexer_compress_ratio") and "s" in a: o["ib"] = c["indexer_compress_ratio"]
     if g("num_global_key_value_heads"): o["KVg"] = c["num_global_key_value_heads"]
@@ -127,7 +128,7 @@ def from_config(m):
     if g("state_size"): o["conv"] = c["hidden_size"] * c["expand"] * (c["conv_kernel"] - 1)
     if "w" in a: o["win"] = c["sliding_window"]
     if "b" in a: o["blk"] = c["attention_chunk_size"]
-    if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget")
+    if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget") or dsa.get("index_topk")
     if (g("n_group") or 1) > 1: o["grp"], o["gk"] = c["n_group"], c["topk_group"]
     # Sparse layers share picks only where the config says so. None means none are shared, so a pattern it doesn't list is caught.
     if set("sc") & set(a): o["share"] = None
@@ -137,6 +138,10 @@ def from_config(m):
     if g("index_source_layer_ids"): o["share"] = "".join("1" if squeezed[i] and i not in c["index_source_layer_ids"] else "0" for i in range(L))
     o["kvs"] = "".join("1" if squeezed[i] and i not in c["kv_source_layer_ids"] else "0" for i in range(L)) if g("kv_source_layer_ids") else None
     o["contextWindow"] = g("max_position_embeddings") or g("model_max_length")
+    # shared experts, where the config counts them
+    shared = g("n_shared_experts") if g("n_shared_experts") is not None else g("num_shared_experts")
+    if E and shared is not None: o["on"] = shared
+    o["ares"] = g("attn_res_block_size")   # attention residuals: the running total is saved every this many layers
     o["lanes"] = g("hc_mult") or g("hc_count") or g("num_residual_streams") or 1
     if g("linear_num_key_heads"): o["LKH"] = c["linear_num_key_heads"]
     if g("hc_count"): o["gres"] = 1   # gated residual: streams are read and written through gates, not mixed

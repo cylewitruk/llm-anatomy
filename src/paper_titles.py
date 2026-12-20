@@ -151,6 +151,7 @@ TITLES = {
     "2512.02556": ('DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models', 2025),
     "2512.20856": ('NVIDIA Nemotron 3: Efficient and Open Intelligence', 2025),
     "2602.06036": ('DFlash: Block Diffusion for Flash Speculative Decoding', 2026),
+    "2603.15031": ('Attention Residuals', 2026),
     "2604.04356": ('REAM: Merging Improves Pruning of Experts in LLMs', 2026),
     "2609.18916": ('Higher-order pruning of experts in mixture-of-experts language models', 2026),
     "2610.26370": ('An Empirical Study of Parameter-Efficient Fine-Tuning for Mixture-of-Experts LLMs', 2026),

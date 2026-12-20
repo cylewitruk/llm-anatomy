@@ -44,11 +44,11 @@ Leave out a field that doesn't apply. `contextWindow` and `bits` are always ther
 | `contextWindow` | Token limit in the settings |
 | `vocabulary`, `hiddenSize` | Known tokens, and numbers per token |
 | `residualStreams` | 1, or more for hyper-connections |
-| `residualKind` | How several streams work, if they aren't mixed: `gated` (gates that depend on the token) or `wide` (fixed weights, and each stream fades a little) |
+| `residualKind`, `residualBlock` | How the residual works, if not the usual way: `gated` (gates that depend on the token) or `wide` (fixed weights, and each stream fades a little) for several streams, or `attention` (attention residuals: the total is saved every `residualBlock` layers, and each layer reads a learned mix) |
 | `heads` | `count`, `kvHeads` and `size` |
 | `kvCache` | `mla` (numbers in the `latent` and at `full` size), `indexKey`, `state`, `conv` (the last kernel − 1 inputs a recurrent layer keeps for its short convolution), `oneVector` if one stored vector is both key and value (DeepSeek-V4.x), and `sizeKnown: false` if the memory can't be worked out |
 | `attention` | `window`, `chunk`, `topK`, `linearHeads`, `linearName`, `csaRatio` (tokens per CSA entry, if not 4), `sparseWindow` if sparse layers also see the window, and `candidates` (`layer`, `blocks`, `blockSize`) for two-step picking |
-| `ffn` | `denseSize`, and `moe`: `experts`, `perToken`, `size`, `sharedExpert`, `groups`, `groupsKept`, `latentSize`, and `shortcut` if the experts read the layer's input |
+| `ffn` | `denseSize`, and `moe`: `experts`, `perToken`, `size`, `sharedExpert`, `groups`, `groupsKept`, `latentSize`, `sharedCount` if there's more than one shared expert, and `shortcut` if the experts read the layer's input |
 | `mtp` | `status`, `layers`, `depth` if the layers draft more tokens than there are layers, and `kind: "block"` if they draft a block in one pass |
 | `bits` | `main`, and `experts` if the picked experts differ |
 | `ngram`, `ngramLayers` | Words per phrase in its lookup table, and the layers that use it if listed |
