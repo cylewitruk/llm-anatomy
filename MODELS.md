@@ -15,7 +15,7 @@ The tables, design choices and simulator pick it up. Page counts and the date on
 
 If the model's settings use a part the site doesn't have yet, also change these:
 
-- `src/check_models.py` → `from_config`: read the new settings. It reads only `config.json`, or the `text_config` inside it. Some makers publish only their own format, such as Mistral's `params.json`.
+- `src/check_models.py` → `from_config`: read the new settings. It reads `config.json`, or the `text_config` inside it. Without a `config.json`, it reads Mistral's `params.json`, but converts only Mistral 5's kind (`mistral_hybrid`).
 - `src/models.py`: the letters for each kind of layer (`ATTENTION`, `FFN`, `POSITION`), `LOOKS` and `WORDS`, `sim()` for the simulator settings, `choices()` for the design choices, and the table labels.
 - `src/sim.js`: how the simulator draws and explains it.
 - `src/guide_data.py` → `CHOICES`, and `src/choice_pages.py` → `STATUS`, `WHICH` and `PAGE_SRC`: the design choice and its sources. Shared sources are listed in `src/adapt_data.py`, with their titles in `src/paper_titles.py`.
@@ -43,17 +43,18 @@ Leave out a field that doesn't apply. `contextWindow` and `bits` are always ther
 | `name`, `family`, `huggingFace`, `config` | What it is, and where its settings come from |
 | `contextWindow` | Token limit in the settings |
 | `vocabulary`, `hiddenSize` | Known tokens, and numbers per token |
-| `residualStreams` | 1, or 4 for hyper-connections |
+| `residualStreams` | 1, or more for hyper-connections |
+| `residualKind` | How several streams work, if they aren't mixed: `gated` (gates that depend on the token) or `wide` (fixed weights, and each stream fades a little) |
 | `heads` | `count`, `kvHeads` and `size` |
 | `kvCache` | `mla` (numbers in the `latent` and at `full` size), `indexKey`, `state`, and `sizeKnown: false` if the memory can't be worked out |
 | `attention` | `window`, `chunk`, `topK`, `linearHeads`, `linearName` |
-| `ffn` | `denseSize`, and `moe`: `experts`, `perToken`, `size`, `sharedExpert`, `groups`, `groupsKept`, `latentSize` |
-| `mtp` | `status` and `layers` |
-| `bits` | `main`, and `experts` if those differ |
+| `ffn` | `denseSize`, and `moe`: `experts`, `perToken`, `size`, `sharedExpert`, `groups`, `groupsKept`, `latentSize`, and `shortcut` if the experts read the layer's input |
+| `mtp` | `status`, `layers`, and `depth` if the layers draft more tokens than there are layers |
+| `bits` | `main`, and `experts` if the picked experts differ |
 | `ngram` | Words per phrase in its lookup table |
 | `oneJobPerLayer` | Each layer has either attention (or state space) or an FFN |
 | `showLayers` | Show its layers on the family page |
-| `layers` | Layers in order, with `count`. Use `repeat` and `of` for a pattern. `sharedIndex` marks sparse layers that reuse an earlier layer's picks |
+| `layers` | Layers in order, with `count`. Use `repeat` and `of` for a pattern. Leave out `ffn` for a layer with none. `sharedIndex` marks sparse layers that reuse an earlier layer's picks |
 
 Allowed words:
 
