@@ -84,6 +84,9 @@
         "The MoE has 512 experts and uses 10, plus a shared one. The picked experts work on a shrunk copy (latent MoE), and read the layer's input, so they can run beside attention (shortcut MoE). The shared expert reads attention's result.",
         "One extra layer (MTP) drafts 3 tokens ahead, one at a time.",
         "They have 3 residual streams. Each layer reads a fixed blend of them, and writes into each with its own weight. Each stream also fades a little.",
+        "Mistral Large 4 (1T numbers, 52B used per token) uses MLA with sparse attention (DeepSeek's DSA) in all 72 layers.",
+        "Every 4th layer uses no positional encoding (NoPE). From layer 40 on, those layers reuse layer 36's keys and values (cross-layer KV sharing).",
+        "Starting at layer 18, 2 layers reuse the previous layer's sparse picks, then 2 make their own. It has 128 experts with 4 used plus a shared one, and a 3-layer DSpark drafter that drafts 3 tokens in one go.",
         "Mistral 7B's settings list a 4,096-token sliding window.",
         "Mixtral has only 8 experts and uses 2 of them. That's few next to the hundreds in newer models."
       ]
@@ -845,6 +848,51 @@
         {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
         {"count": 1, "attention": "linear", "ffn": "MoE"},
         {"count": 2, "attention": "linear", "ffn": "dense"}
+      ]
+    },
+    {
+      "name": "Mistral Large 4",
+      "family": "mistral",
+      "huggingFace": "mistralai/Mistral-Large-4-1T-A52B",
+      "config": "configs/Mistral_Large_4.json",
+      "contextWindow": 1048576,
+      "vocabulary": 204800,
+      "hiddenSize": 6144,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 64, "size": 64},
+      "kvCache": {"mla": {"latent": 576, "full": 16384, "position": 64}, "indexKey": 128},
+      "attention": {"topK": 2048},
+      "ffn": {"denseSize": 24576, "moe": {"experts": 128, "perToken": 4, "size": 6144, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 3, "depth": 3, "kind": "block", "file": "params.json"},
+      "bits": {"main": 8},
+      "showLayers": true,
+      "layers": [
+        {"count": 1, "attention": "sparse", "position": "scaled RoPE", "ffn": "dense"},
+        {"count": 2, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE"},
+        {
+          "repeat": 3,
+          "of": [
+            {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+            {"count": 3, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE"}
+          ]
+        },
+        {
+          "repeat": 6,
+          "of": [
+            {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+            {"count": 1, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE"},
+            {"count": 2, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE", "sharedIndex": true}
+          ]
+        },
+        {
+          "repeat": 8,
+          "of": [
+            {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE", "kvFrom": 36},
+            {"count": 1, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE"},
+            {"count": 2, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE", "sharedIndex": true}
+          ]
+        },
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE", "kvFrom": 36}
       ]
     },
     {

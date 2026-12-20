@@ -84,11 +84,11 @@ def from_config(m):
     if squeezed: a = "".join("w" if x == 0 else "s" if x == 1 else "h" if x == 128 else "c" for x in squeezed[:L])
     elif pat: a = "".join({"M": "m", "*": "f", "E": "-"}[x] for x in pat)
     elif g("state_size"): a = "m" * L
-    elif g("no_rope_layers"): a = "".join("b" if x else "f" for x in c["no_rope_layers"])
+    elif g("no_rope_layers") and g("attention_chunk_size"): a = "".join("b" if x else "f" for x in c["no_rope_layers"])   # Llama 4: RoPE layers are chunked
     elif lt:
         # index_topk_pattern: per layer, F or S is sparse (own or shared picks), D is dense
         sparse = g("index_topk_pattern") or ["F" if g("indexer_budget") else "D"] * L
-        a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "sliding_attention": "w", "full_attention": "s" if sparse[i] in "FS" else "f"}[x] for i, x in enumerate(lt))
+        a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "indexed_attention": "s", "sliding_attention": "w", "full_attention": "s" if sparse[i] in "FS" else "f"}[x] for i, x in enumerate(lt))
     elif la: a = "".join("s" if i + 1 in dsa.get("dsa_layers", []) else "f" if i + 1 in la["full_attn_layers"] else "l" for i in range(L))
     elif g("full_attention_interval"): a = "".join("f" if (i + 1) % c["full_attention_interval"] == 0 else "l" for i in range(L))
     elif g("sliding_window_pattern"): a = "".join("f" if (i + 1) % c["sliding_window_pattern"] == 0 else "w" for i in range(L))
@@ -112,11 +112,13 @@ def from_config(m):
     elif g("num_hash_layers"): t = "H" * c["num_hash_layers"] + "e" * (L - c["num_hash_layers"])
     elif g("moe_layers"): t = "".join("e" if i in c["moe_layers"] else "p" for i in range(L))
     elif isinstance(g("moe_layer_freq"), list): t = "".join("e" if x else "p" for x in c["moe_layer_freq"][:L])
+    elif g("mlp_layer_types"): t = "".join({"dense": "p", "sparse": "e"}[x] for x in c["mlp_layer_types"][:L])
     else: k = g("first_k_dense_replace") or 0; t = "p" * k + "e" * (L - k)
     o["t"] = t
     if g("moe_intermediate_size"): o["ef"] = g("moe_intermediate_size")
     elif E and g("num_local_experts"): o["ef"] = g("intermediate_size")   # Mixtral-style configs size each expert with intermediate_size
     if g("dense_intermediate_size") and "p" in t: o["ff"] = c["dense_intermediate_size"]
+    if g("mlp_layer_types") and "p" in t: o["ff"] = c["intermediate_size"]
     if g("moe_latent_size") or g("routed_expert_hidden_size"): o["lat"] = g("moe_latent_size") or g("routed_expert_hidden_size")
     if g("kv_lora_rank"): o["mla"] = c["kv_lora_rank"] + (g("qk_rope_head_dim") or 0)
     if g("kv_lora_rank") and g("qk_rope_head_dim"): o["mlaPos"] = c["qk_rope_head_dim"]
@@ -154,6 +156,10 @@ def from_config(m):
     # DeepSeek-V4.1: compressed layers reuse the picks (share) and the compressed cache (kvs) of the last source layer
     if g("index_source_layer_ids"): o["share"] = "".join("1" if squeezed[i] and i not in c["index_source_layer_ids"] else "0" for i in range(L))
     o["kvs"] = "".join("1" if squeezed[i] and i not in c["kv_source_layer_ids"] else "0" for i in range(L)) if g("kv_source_layer_ids") else None
+    # Mistral Large 4: each layer names the layer whose cache it reads
+    o["kvsrc"] = None
+    if isinstance(g("kv_source_layers"), list) and any(x != i for i, x in enumerate(c["kv_source_layers"][:L])):
+        o["kvsrc"] = list(c["kv_source_layers"][:L]); o["kvs"] = "".join("0" if x == i else "1" for i, x in enumerate(o["kvsrc"]))
     o["contextWindow"] = g("max_position_embeddings") or g("model_max_length")
     # shared experts, where the config counts them
     shared = g("n_shared_experts") if g("n_shared_experts") is not None else g("num_shared_experts")
@@ -179,6 +185,7 @@ def from_config(m):
     if g("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = c["num_nextn_predict_layers"], c["dspark_block_size"], "block"
     draft = draft_config(m)
     if draft and draft.get("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], draft["dspark_block_size"], "block"
+    elif draft and (draft.get("mtp") or {}).get("dspark"): o["mtp"], o["mtpd"], o["guess"] = draft["mtp"]["n_layers"], draft["mtp"]["depth"], "block"   # Mistral's params.json
     return o
 
 

@@ -54,7 +54,7 @@ Leave out a field that doesn't apply. `contextWindow` and `bits` are always ther
 | `ngram`, `ngramLayers` | Words per phrase in its lookup table, and the layers that use it if listed |
 | `oneJobPerLayer` | Each layer has either attention (or state space) or an FFN |
 | `showLayers` | Show its layers on the family page |
-| `layers` | Layers in order, with `count`. Use `repeat` and `of` for a pattern. Leave out `ffn` for a layer with none. `sharedIndex` marks sparse layers that reuse an earlier layer's picks, and `sharedKV` layers that reuse an earlier layer's long cache |
+| `layers` | Layers in order, with `count`. Use `repeat` and `of` for a pattern. Leave out `ffn` for a layer with none. `sharedIndex` marks sparse layers that reuse an earlier layer's picks, `sharedKV` layers that reuse an earlier layer's long cache, and `kvFrom` (a layer number) if that layer isn't the nearest one before |
 
 Allowed words:
 
