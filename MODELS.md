@@ -46,7 +46,7 @@ Leave out a field that doesn't apply. `contextWindow` and `bits` are always ther
 | `residualStreams` | 1, or more for hyper-connections |
 | `residualKind` | How several streams work, if they aren't mixed: `gated` (gates that depend on the token) or `wide` (fixed weights, and each stream fades a little) |
 | `heads` | `count`, `kvHeads` and `size` |
-| `kvCache` | `mla` (numbers in the `latent` and at `full` size), `indexKey`, `state`, and `sizeKnown: false` if the memory can't be worked out |
+| `kvCache` | `mla` (numbers in the `latent` and at `full` size), `indexKey`, `state`, `conv` (the last kernel − 1 inputs a recurrent layer keeps for its short convolution), and `sizeKnown: false` if the memory can't be worked out |
 | `attention` | `window`, `chunk`, `topK`, `linearHeads`, `linearName` |
 | `ffn` | `denseSize`, and `moe`: `experts`, `perToken`, `size`, `sharedExpert`, `groups`, `groupsKept`, `latentSize`, and `shortcut` if the experts read the layer's input |
 | `mtp` | `status`, `layers`, and `depth` if the layers draft more tokens than there are layers |

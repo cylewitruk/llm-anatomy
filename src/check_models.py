@@ -43,6 +43,7 @@ def mistral_hybrid(p):
     gdp, moe, dsa = p["gdp"], p["moe"], p["dsa"]
     return {
         "num_hidden_layers": len(blocks), "hidden_size": p["dim"], "vocab_size": p["vocab_size"],
+        "max_position_embeddings": max(p.get("max_position_embeddings") or 0, p.get("max_seq_len") or 128_000),
         "intermediate_size": p["hidden_dim"], "num_attention_heads": p["n_heads"], "num_key_value_heads": p["n_kv_heads"], "head_dim": p["head_dim"],
         "layer_types": ["linear_attention" if b["mixer"] == "M" else "full_attention" for b in blocks],
         "ffn_layer_types": [b["ffn"] for b in blocks],
@@ -108,20 +109,24 @@ def from_config(m):
     elif g("linear_num_value_heads"): o["sum"] = c["linear_num_value_heads"] * c["linear_key_head_dim"] * c["linear_value_head_dim"]
     if pat: o["sum"] = c["mamba_num_heads"] * c["mamba_head_dim"] * c["ssm_state_size"]
     if g("state_size"): o["sum"] = c["hidden_size"] * c["expand"] * c["state_size"]
-    # a recurrent layer also keeps its last few inputs for a short convolution
-    if la: o["conv"] = 3 * la["num_heads"] * la["head_dim"] * la["short_conv_kernel_size"]
+    # A recurrent layer also keeps its last few inputs for a short convolution: kernel - 1 of them, which is all the next
+    # step needs (vLLM's state shapes). Some implementations keep a full kernel's worth, to make updates simpler.
+    if la: o["conv"] = 3 * la["num_heads"] * la["head_dim"] * (la["short_conv_kernel_size"] - 1)
     elif g("linear_num_value_heads"):
         # q, plus one key and value per Householder step (Gated DeltaProduct has several, Gated DeltaNet one)
         k, v = c["linear_num_key_heads"] * c["linear_key_head_dim"], c["linear_num_value_heads"] * c["linear_value_head_dim"]
-        o["conv"] = (k + (g("linear_num_householder") or 1) * (k + v)) * c["linear_conv_kernel_dim"]
-    if pat: o["conv"] = (c["mamba_num_heads"] * c["mamba_head_dim"] + 2 * c["n_groups"] * c["ssm_state_size"]) * c["conv_kernel"]
-    if g("state_size"): o["conv"] = c["hidden_size"] * c["expand"] * c["conv_kernel"]
+        o["conv"] = (k + (g("linear_num_householder") or 1) * (k + v)) * (c["linear_conv_kernel_dim"] - 1)
+    if pat: o["conv"] = (c["mamba_num_heads"] * c["mamba_head_dim"] + 2 * c["n_groups"] * c["ssm_state_size"]) * (c["conv_kernel"] - 1)
+    if g("state_size"): o["conv"] = c["hidden_size"] * c["expand"] * (c["conv_kernel"] - 1)
     if "w" in a: o["win"] = c["sliding_window"]
     if "b" in a: o["blk"] = c["attention_chunk_size"]
     if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget")
     if (g("n_group") or 1) > 1: o["grp"], o["gk"] = c["n_group"], c["topk_group"]
+    # Sparse layers share picks only where the config says so. None means none are shared, so a pattern it doesn't list is caught.
+    if "s" in a: o["share"] = None
     if "shared" in (g("indexer_types") or []): o["share"] = "".join("1" if x == "shared" else "0" for x in c["indexer_types"][:L])
     if "S" in (g("index_topk_pattern") or []): o["share"] = "".join("1" if x == "S" else "0" for x in c["index_topk_pattern"])
+    o["contextWindow"] = g("max_position_embeddings") or g("model_max_length")
     o["lanes"] = g("hc_mult") or g("hc_count") or g("num_residual_streams") or 1
     if g("linear_num_key_heads"): o["LKH"] = c["linear_num_key_heads"]
     if g("hc_count"): o["gres"] = 1   # gated residual: streams are read and written through gates, not mixed
@@ -135,10 +140,20 @@ def from_config(m):
     return o
 
 
+def stated(m):
+    """What models.json says, in the same terms as from_config."""
+    return {**SPEC[m["name"]], "contextWindow": m["contextWindow"]}
+
+
 if __name__ == "__main__":
     bad = 0
     for m in RAW:
+        want = stated(m)
         for k, v in from_config(m).items():
-            if SPEC[m["name"]].get(k, 0) != v: bad += 1; print(f"{m['name']}: {k} is {str(SPEC[m['name']].get(k))[:50]!r} in models.json, but {str(v)[:50]!r} in {m['config']}")
+            # For simulator settings, a missing fact, None and 0 all mean "not there". A context window must match exactly.
+            same = want.get(k) == v if k == "contextWindow" else (want.get(k) or 0) == (v or 0)
+            if not same:
+                bad += 1
+                print(f"{m['name']}: {k} is {str(want.get(k))[:50]!r} in models.json, but {str(v)[:50]!r} in {m['config']}")
     print(f"{len(RAW)} models checked, {bad} difference{'s' if bad != 1 else ''}")
     raise SystemExit(bad > 0)
