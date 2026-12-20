@@ -1,11 +1,13 @@
 """Turns models.json into what the pages and the simulator use. Every model fact comes from models.json."""
 import json
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = json.loads((ROOT / "models.json").read_text())
 FAMILIES, RAW = DATA["families"], DATA["models"]
+CHECKED = date.fromisoformat(DATA["checked"])
 ATTENTION = {"full": "f", "sliding window": "w", "chunked": "b", "sparse": "s", "linear": "l", "CSA": "c", "HCA": "h", "state space": "m", None: "-"}
 FFN = {"dense": "p", "MoE": "e", "MoE, hash routing": "H", None: "-"}
 POSITION = {"RoPE": "r", "scaled RoPE": "y", "NoPE": "n", None: "-"}

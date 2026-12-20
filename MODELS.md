@@ -4,11 +4,33 @@ Every model fact on the site comes from [models.json](models.json).
 
 ## Add a model
 
-1. Copy a similar model in `models.json` and change its values.
+1. Copy a similar model in `models.json` and change its values. Keep each family's models newest first. Name `config` after the model, with spaces as `_`: `configs/Llama_3.1_8B.json`.
 2. Run `python3 src/check_models.py`. It downloads the model's published settings and compares them.
 3. Run `python3 src/build.py`.
+4. Update the [text that doesn't update itself](#text-to-update-by-hand).
 
-The tables, design choices and simulator pick it up. A model with a brand new kind of part also needs a picture and text.
+The tables, design choices and simulator pick it up. Page counts and the date on the sources page come from `models.json`.
+
+## A model with a new kind of part
+
+If the model's settings use a part the site doesn't have yet, also change these:
+
+- `src/check_models.py` → `from_config`: read the new settings. It reads only `config.json`, or the `text_config` inside it. Some makers publish only their own format, such as Mistral's `params.json`.
+- `src/models.py`: the letters for each kind of layer (`ATTENTION`, `FFN`, `POSITION`), `LOOKS` and `WORDS`, `sim()` for the simulator settings, `choices()` for the design choices, and the table labels.
+- `src/sim.js`: how the simulator draws and explains it.
+- `src/guide_data.py` → `CHOICES`, and `src/choice_pages.py` → `STATUS`, `WHICH` and `PAGE_SRC`: the design choice and its sources. Shared sources are listed in `src/adapt_data.py`, with their titles in `src/paper_titles.py`.
+- `src/glossary.py` and `src/terms.py`: new terms.
+- The allowed words below.
+
+Check what new settings mean against the maker's published model code. Don't guess from the names.
+
+## Text to update by hand
+
+- `README.md`: the number of models and families.
+- `models.json` → `families`: each family's `about` and `points`, which say what's new.
+- `src/build.py` → `PREF`: the example models for some design choices.
+- `src/build.py` → the sources page: which models had gaps filled from their published code.
+- `src/guide_data.py` and `src/choice_pages.py`: models named as examples, such as DeepSeek-V4.
 
 ## Fields
 
