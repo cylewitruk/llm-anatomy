@@ -17,7 +17,7 @@ var KN={f:'Full',w:'Sliding window',b:'Chunked',s:'Sparse',l:'Linear',c:'CSA (4 
 var TN={p:'Dense FFN',e:'MoE',H:'MoE, hash routing','-':''};
 var PN={r:'RoPE',y:'RoPE scaling',n:'NoPE',"-":'NoPE'};
 var HEADS=['Nearby words','Same words','Meaning','Layout'],HC=['#185fa5','#993c1d','#534ab7','#0f6e56'];
-var TOY={w:6,b:8,s:5,c:4,h:8,cg:4,hg:8,ct:2};
+var TOY={w:6,b:8,s:5,c:4,h:8,cg:4,hg:8,ct:2,cb:2,ck:3};
 var root,D={},st={m:null,ex:0,i:0,focus:0,head:-1,half:false,len:32,own:'',ov:{},every:'s',speed:1400},steps=[],passes=[],timer=null,list=[];
 // ---------- helpers ----------
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -65,6 +65,12 @@ function raw(h,qi,k,V){ // how well token k answers token qi, for one example he
  if(h===2)return li*1.5+(k===qi?.4:0)+(PUN.test(tk)||STOP.test(tk)?-.6:.3)+(!Object.keys(e.l).length&&PRO.test(tq)&&!STOP.test(tk)&&!PUN.test(tk)?1.2:0);
  return(k===0?1.6:0)+(PUN.test(tk)?1.4:0)+(k===qi?.5:0)}
 function headMix(l){var f=st.m.L>1?l/(st.m.L-1):1;return soft([1.2-2*f,.2+.4*f,-.8+2.2*f,.6-.9*f])}
+// Two-step picking (DeepSeek-V4.1): blocks of `size` up to position qi, each scored by its best position.
+// Keeps the k best blocks, one of them always the newest (it may be partly filled). Returns allowed[j] per position.
+function keepBlocks(sc,qi,size,k){var nb=Math.floor(qi/size)+1,bs=[],b,j;for(b=0;b<nb;b++){var v=-Infinity;for(j=b*size;j<Math.min((b+1)*size,qi+1);j++)v=Math.max(v,sc[j]);bs.push([b,b===nb-1?Infinity:v])}
+ bs.sort(function(x,y){return y[1]-x[1]});var keep=bs.slice(0,k).map(function(x){return x[0]}),ok=[];for(j=0;j<=qi;j++)ok[j]=keep.indexOf(Math.floor(j/size))>=0;return ok}
+// The k best positions among the allowed ones (all of them if allowed is null).
+function topAllowed(sc,allowed,k){return sc.map(function(_,j){return j}).filter(function(j){return!allowed||allowed[j]}).sort(function(x,y){return sc[y]-sc[x]}).slice(0,k)}
 function look(l,qi,V){ // weights over earlier tokens for the layer's kind of attention
  var key='L'+l+pre(qi,V);if(cache[key])return cache[key];
  var m=st.m,a=m.a[l],n=qi+1,R={kind:a,ok:[],heads:[],groups:[]},mix=headMix(l),i,h;
@@ -80,7 +86,9 @@ function look(l,qi,V){ // weights over earlier tokens for the layer's kind of at
   for(i=0;i<n;i++)R.ok[i]=i>qi-win;
   var gs=function(h,gr){var s=0;for(var j=gr[0];j<gr[1];j++)s+=raw(h,qi,j,V);return s/g};
   var tot=G.map(function(gr,gi){return .03*gs(0,gr)+gs(1,gr)+1.4*gs(2,gr)+.15*gs(3,gr)+.4*hash('gq'+src+'_'+gi+'_'+qi)}),keep=G.map(function(x,j){return j});
-  if(a!=='h')keep=keep.sort(function(x,y){return tot[y]-tot[x]}).slice(0,a==='s'?TOY.s:TOY.ct);
+  // after the shortlist layer, layers that pick for themselves choose only inside its blocks; layers that reuse its own picks don't
+  if(a==='s'&&m.cand){var cs=m.cand[0]-1;if(l===cs)R.cand=keepBlocks(tot,qi,TOY.cb,TOY.ck);else if(src>cs)R.allowed=look(cs,qi,V).cand}
+  if(a!=='h')keep=topAllowed(tot,R.allowed,a==='s'?TOY.s:TOY.ct);
   if(a==='s'){R.quick=tot;R.picked=G.map(function(_,j){return keep.indexOf(j)>=0});R.vis=R.ok.map(function(x,j){return x||R.picked[j]})}
   R.groups=G.map(function(gr,j){return{a:gr[0],b:gr[1],on:keep.indexOf(j)>=0,w:0}});R.w=[];for(i=0;i<n;i++)R.w[i]=0;R.direct=R.w.slice();
   for(h=0;h<4;h++){var sc=[];for(i=0;i<n;i++)sc.push(R.ok[i]?raw(h,qi,i,V):-Infinity);R.groups.forEach(function(gr){sc.push(gr.on?gs(h,[gr.a,gr.b]):-Infinity)});var s=soft(sc),row=s.slice(0,n);
@@ -210,7 +218,7 @@ var VIEW={
  save:function(s){var a=st.m.a[s.l];return a==='l'?summary(s):a==='m'?stateView(s):notes(s)},
  match:function(s){var V=passes[s.p].view,R=look(s.l,st.focus,V),a=R.kind,h='';
   if(a==='l')return summary(s,1);if(a==='m')return stateView(s,1);
-  if(a==='s'){h+='<p class="lab">First, a quick check'+(R.src!==s.l?' (from layer '+(R.src+1)+')':'')+'</p><div class="hrow"><b>Quick score</b>'+row(V,quickNorm(R.quick),null,'#993c1d',st.focus,R.picked||R.ok)+'</div><p class="toy">Every token gets a score. The outlined ones are '+(R.picked?'the '+Math.min(TOY.s,R.quick.length)+' highest-scoring tokens':'this token and the '+(Math.min(TOY.s,R.quick.length)-1)+' best earlier ones')+'.'+(st.m.ib?' The real model scores groups of '+st.m.ib+' tokens. The picture scores single tokens to keep it small.':'')+'</p><p class="lab">Then, read the picked tokens properly'+(R.picked?', plus the last '+TOY.c+' tokens (outlined)':'')+'</p>'}
+  if(a==='s'){h+='<p class="lab">First, a quick check'+(R.src!==s.l?' (from layer '+(R.src+1)+')':'')+'</p><div class="hrow"><b>Quick score</b>'+row(V,quickNorm(R.quick),R.allowed||null,'#993c1d',st.focus,R.picked||R.ok)+'</div><p class="toy">Every token gets a score. The outlined ones are '+(R.picked?'the '+Math.min(TOY.s,R.quick.length)+' highest-scoring tokens':'this token and the '+(Math.min(TOY.s,R.quick.length)-1)+' best earlier ones')+'.'+(st.m.ib?' The real model scores groups of '+st.m.ib+' tokens. The picture scores single tokens to keep it small.':'')+'</p><p class="lab">Then, read the picked tokens properly'+(R.picked?', plus the last '+TOY.c+' tokens (outlined)':'')+'</p>'+(R.cand?toy('This layer also keeps a shortlist for later layers: its '+(TOY.ck-1)+' best blocks of '+TOY.cb+' tokens, plus the newest. Real: '+num(st.m.cand[1])+' blocks of '+st.m.cand[2]+'.'):R.allowed?toy('Greyed-out tokens are outside the shortlist layer '+st.m.cand[0]+' kept, so they can\'t be picked. Real: '+num(st.m.cand[1])+' blocks of '+st.m.cand[2]+'. Here: '+TOY.ck+' blocks of '+TOY.cb+'.'):'')}
   if(a==='c'||a==='h'){h+='<p class="lab">Compressed groups'+(a==='c'?' (best '+TOY.ct+' are read)':' (all are read)')+'</p><div class="groups">'+(R.groups.map(function(g){return'<span class="'+(g.on?'on':'')+'"><b>'+V.slice(g.a,g.b).map(function(x){return esc(x.t)}).join(' ')+'</b><em>'+(g.on?pct(g.w):'skipped')+'</em></span>'}).join('')||'<i>Nothing to compress yet.</i>')+'</div>'}
   h+='<div class="heads"><button data-h="-1" aria-pressed="'+(st.head<0)+'" class="'+(st.head<0?'on':'')+'">All</button>'+HEADS.map(function(n,i){return'<button data-h="'+i+'" aria-pressed="'+(st.head===i)+'" class="'+(st.head===i?'on':'')+'" style="--c:'+HC[i]+'">'+n+'</button>'}).join('')+'</div>'+R.heads.map(function(r,i){return st.head>=0&&st.head!==i?'':'<div class="hrow"><b>'+HEADS[i]+'</b>'+row(V,r,R.vis||R.ok,HC[i],st.focus,R.vis?R.ok:null)+'</div>'}).join('');
   var t={w:'Real window: '+num(st.m.win||1024)+' tokens. Here: '+TOY.w+'.',b:'Real chunks: '+num(st.m.blk||8192)+' tokens. Here: '+TOY.b+'.',s:'Real: top '+num(st.m.top||2048)+(st.m.sw?', plus the last '+num(st.m.win||128)+' tokens. Here: '+TOY.s+' and '+TOY.c+'.':'. Here: '+TOY.s+'.'),c:'Real: '+num(st.m.win||128)+' recent tokens and up to '+num(st.m.top||512)+' groups. Here: '+TOY.c+' and '+TOY.ct+'.',h:'Real: '+num(st.m.win||128)+' recent tokens, and groups of 128. Here: '+TOY.h+' and '+TOY.hg+'.'}[a]||'';
