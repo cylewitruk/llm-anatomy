@@ -13,7 +13,7 @@ GUIDE = {
     r"state space models?|state space|SSM|Mamba(?! \d)": "attention-state-space-model", r"attention": "attention",
     r"KV caches?": "memory", r"multi-head attention|MHA": "memory-multi-head-attention",
     r"grouped-query attention|GQA|multi-query attention|MQA": "memory-grouped-query-attention",
-    r"multi-head latent attention|MLA": "memory-multi-head-latent-attention", r"recurrent state": "memory-recurrent-state",
+    r"multi-head latent attention|MLA": "memory-multi-head-latent-attention", r"recurrent state": "memory-recurrent-state", r"[Cc]ross-layer KV sharing": "memory-cross-layer-kv-sharing",
     r"[Dd]ense FFNs?": "thinking-dense-ffn", r"FFNs?|MLP|feed-forward networks?": "thinking", r"MoE with a shared expert|shared experts?": "thinking-moe-with-a-shared-expert",
     r"[Mm]ixture of experts(?: \(MoE\))?|MoE|experts?": "moe", r"load balancing": "moe-load-balancing", r"capacity factor": "moe-capacity-factor", r"upcycling|upcycled": "moe-upcycling", r"active (?:parameters|weights)": "g-active-parameters", r"hash routing": "thinking-hash-routing", r"[Ll]atent ?MoE": "thinking-latent-moe", r"[Ss]hortcut MoE": "thinking-shortcut-moe",
     r"absolute position embeddings?": "position-absolute-position-embeddings", r"rotary embeddings|RoPE": "position-rotary-embeddings", r"RoPE scaling|YaRN": "position-rope-scaling", r"[Nn]o positional encoding(?: \(NoPE\))?|NoPE": "position-no-positional-encoding",

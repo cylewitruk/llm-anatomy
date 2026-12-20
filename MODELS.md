@@ -46,15 +46,15 @@ Leave out a field that doesn't apply. `contextWindow` and `bits` are always ther
 | `residualStreams` | 1, or more for hyper-connections |
 | `residualKind` | How several streams work, if they aren't mixed: `gated` (gates that depend on the token) or `wide` (fixed weights, and each stream fades a little) |
 | `heads` | `count`, `kvHeads` and `size` |
-| `kvCache` | `mla` (numbers in the `latent` and at `full` size), `indexKey`, `state`, `conv` (the last kernel − 1 inputs a recurrent layer keeps for its short convolution), and `sizeKnown: false` if the memory can't be worked out |
-| `attention` | `window`, `chunk`, `topK`, `linearHeads`, `linearName` |
+| `kvCache` | `mla` (numbers in the `latent` and at `full` size), `indexKey`, `state`, `conv` (the last kernel − 1 inputs a recurrent layer keeps for its short convolution), `oneVector` if one stored vector is both key and value (DeepSeek-V4.x), and `sizeKnown: false` if the memory can't be worked out |
+| `attention` | `window`, `chunk`, `topK`, `linearHeads`, `linearName`, `csaRatio` (tokens per CSA entry, if not 4), `sparseWindow` if sparse layers also see the window, and `candidates` (`layer`, `blocks`, `blockSize`) for two-step picking |
 | `ffn` | `denseSize`, and `moe`: `experts`, `perToken`, `size`, `sharedExpert`, `groups`, `groupsKept`, `latentSize`, and `shortcut` if the experts read the layer's input |
-| `mtp` | `status`, `layers`, and `depth` if the layers draft more tokens than there are layers |
+| `mtp` | `status`, `layers`, `depth` if the layers draft more tokens than there are layers, and `kind: "block"` if they draft a block in one pass |
 | `bits` | `main`, and `experts` if the picked experts differ |
-| `ngram` | Words per phrase in its lookup table |
+| `ngram`, `ngramLayers` | Words per phrase in its lookup table, and the layers that use it if listed |
 | `oneJobPerLayer` | Each layer has either attention (or state space) or an FFN |
 | `showLayers` | Show its layers on the family page |
-| `layers` | Layers in order, with `count`. Use `repeat` and `of` for a pattern. Leave out `ffn` for a layer with none. `sharedIndex` marks sparse layers that reuse an earlier layer's picks |
+| `layers` | Layers in order, with `count`. Use `repeat` and `of` for a pattern. Leave out `ffn` for a layer with none. `sharedIndex` marks sparse layers that reuse an earlier layer's picks, and `sharedKV` layers that reuse an earlier layer's long cache |
 
 Allowed words:
 
@@ -66,4 +66,4 @@ Allowed words:
 | `moe` → `sharedExpert` | `yes`, `dense FFN`, `none`, `not listed` |
 | `mtp` → `status` | `built in`, `none`, `not listed`, `not checked` |
 
-`check_models.py` can't check `position`, `bits`, `sharedExpert` or `mtp`. Check those against the model's published code or page.
+`check_models.py` can't check `position`, `bits`, `sharedExpert` or `mtp` (except a DSpark block drafter). Check those against the model's published code or page.

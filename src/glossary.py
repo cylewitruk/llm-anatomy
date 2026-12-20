@@ -80,6 +80,7 @@ G=[
 ("Hash routing","","Picking experts with a fixed table, so the same token always goes to the same ones.","thinking-hash-routing"),
 ("Shortcut MoE","","Experts that read a layer's input, so they can run at the same time as attention.","thinking-shortcut-moe"),
 ("Multi-head latent attention","MLA","Stores the keys and values in a compressed form, to save memory.","memory-multi-head-latent-attention"),
+("Cross-layer KV sharing","","Layers reading the keys and values an earlier layer saved, so the KV cache is smaller.","memory-cross-layer-kv-sharing"),
 ("Logits","","The raw scores a model gives every possible next token, before they become chances.","t-scores"),
 ("Language model head","LM head, unembedding","The last step, which turns a token's numbers into a score for every token in the vocabulary.",""),
 ]),

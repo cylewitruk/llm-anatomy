@@ -107,6 +107,7 @@ TITLES = {
     "2405.04434": ('DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model', 2024),
     "2405.05904": ('Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?', 2024),
     "2405.09673": ('LoRA Learns Less and Forgets Less', 2024),
+    "2405.12981": ('Reducing Transformer Key-Value Cache Size with Cross-Layer Attention', 2024),
     "2405.14782": ('Lessons from the Trenches on Reproducible Evaluation of Language Models', 2024),
     "2406.04127": ('Are We Done with MMLU?', 2024),
     "2406.04313": ('Improving Alignment and Robustness with Circuit Breakers', 2024),

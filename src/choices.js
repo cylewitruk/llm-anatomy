@@ -42,15 +42,16 @@ function matrix(kind){var n=T.length,h='',c=13,mx;for(var q=0;q<n;q++){var A=sha
 // ---------- notes ----------
 function bytes(b){return b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(b<1e7?1:0)+' MB':Math.round(b/1e3)+' KB'}
 function memN(){return Math.round(Math.pow(2,S.memory/2))}
-var MEM={MHA:function(n){return n*16384},GQA:function(n){return n*4096},MLA:function(n){return n*1152},'Recurrent state':function(){return 32*128*128*2}};
+var MEM={MHA:function(n){return n*16384},GQA:function(n){return n*4096},MLA:function(n){return n*1152},'Recurrent state':function(){return 32*128*128*2},'GQA, shared by 4 layers':function(n){return n*1024}};
 function mem(kind){var h='',i,X=function(i){return 46+i*74};
  if(kind!=='sum')for(i=0;i<8;i++)h+='<circle cx="'+X(i)+'" cy="22" r="13" fill="#eeedfe" stroke="'+P+'" stroke-width="1.5"/>'+tx(X(i),26,i+1,{s:12});
  if(kind==='normal')for(i=0;i<8;i++)h+='<path d="M'+X(i)+' 35V60" stroke="'+LN+'" stroke-width="1.5"/>'+bx(X(i)-27,60,54,34,{f:'#e1f5ee',s:GR})+tx(X(i),81,'K, V',{s:12});
  if(kind==='gqa')for(i=0;i<2;i++){var c=(X(i*4)+X(i*4+3))/2;for(var j=0;j<4;j++)h+='<path d="M'+X(i*4+j)+' 35L'+c+' 60" stroke="'+LN+'" stroke-width="1.5"/>';h+=bx(c-40,60,80,34,{f:'#e1f5ee',s:GR})+tx(c,81,'K, V',{s:13})}
  if(kind==='mla'){h+='<path d="M30 46H590L340 62H280Z" fill="#e1f5ee" stroke="'+GR+'" stroke-width="1.2"/>'+bx(270,62,80,30,{f:'#9fe1cb',s:GR})+tx(310,82,'latent',{s:12.5,b:1})+tx(460,84,'Compressed to save, expanded to use',{s:12.5,f:MU})}
+ if(kind==='xshare'){var LX=[80,230,380,530];for(i=0;i<4;i++)h+=bx(LX[i]-50,6,100,30,{f:'#eeedfe',s:P})+tx(LX[i],26,'Layer '+(i+1),{s:12.5,b:i===0})+'<path d="M'+LX[i]+' 36L310 62" stroke="'+LN+'" stroke-width="1.5"'+(i?' stroke-dasharray="5 4"':'')+'/>';h+=bx(250,62,120,32,{f:'#e1f5ee',s:GR})+tx(310,82,'K, V from layer 1',{s:12})}
  if(kind==='sum'){h+=bx(220,22,180,62,{f:'#9fe1cb',s:GR})+tx(310,50,'One state',{b:1,s:15})+tx(310,70,'always the same size',{s:12.5,f:MU});for(i=0;i<4;i++)h+=bx(20+i*46,38,38,28,{f:'#fff'})+tx(39+i*46,57,['The','dog','ran','off'][i],{s:12});h+='<path d="M204 52H216" stroke="'+LN+'" stroke-width="2"/>'}
- var n=memN(),names=Object.keys(MEM),me={normal:0,gqa:1,mla:2,sum:3}[kind],v=names.map(function(k){return MEM[k](n)}),mx=Math.max.apply(null,v);
- return svg(620,100,h,'How keys and values are stored')+'<div class="vbars">'+names.map(function(k,i){return'<div class="'+(i===me?'me':'')+'"><b>'+k+'</b><span><i style="width:'+Math.max(.6,100*v[i]/mx)+'%"></i></span><em>'+bytes(v[i])+'</em></div>'}).join('')+'</div>'+cap('Memory for one layer at '+n.toLocaleString('en-US')+' tokens, in a made-up model with 32 heads.'+(kind==='sum'?'':' The picture shows 8 of them.'))}
+ var n=memN(),names=Object.keys(MEM),me={normal:0,gqa:1,mla:2,sum:3,xshare:4}[kind],v=names.map(function(k){return MEM[k](n)}),mx=Math.max.apply(null,v);
+ return svg(620,100,h,'How keys and values are stored')+'<div class="vbars">'+names.map(function(k,i){return'<div class="'+(i===me?'me':'')+'"><b>'+k+'</b><span><i style="width:'+Math.max(.6,100*v[i]/mx)+'%"></i></span><em>'+bytes(v[i])+'</em></div>'}).join('')+'</div>'+cap('Memory for one layer at '+n.toLocaleString('en-US')+' tokens, in a made-up model with 32 heads.'+(kind==='sum'?'':kind==='xshare'?' Shared: one layer\'s GQA cache serves 4 layers, so each layer\'s share is a quarter.':' The picture shows 8 of them.'))}
 // ---------- thinking ----------
 var W=['bank','river','bank','loan','dog','bank'],CTX=['The river <b>bank</b> was muddy','The <b>river</b> was wide','The <b>bank</b> gave a loan','The <b>loan</b> was small','The <b>dog</b> ran','A <b>bank</b> of clouds'];
 function pickE(kind,i,E,K){var a=[];for(var e=0;e<E;e++)a.push([e,kind==='word'?R(e,W[i].length*31+W[i].charCodeAt(0),9):R(e,i*17+3,1)*.75+R(e,W[i].charCodeAt(0),2)*.5]);a.sort(function(x,y){return y[1]-x[1]});return a.slice(0,K).map(function(x){return x[0]})}

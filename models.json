@@ -22,7 +22,11 @@
         "V3.2 adds sparse attention on top of V3.",
         "V4 changes attention again: a 128-token window, plus earlier text compressed 4 to 1 (CSA) or 128 to 1 (HCA).",
         "V4 also has four residual streams (hyper-connections) and uses 6 experts per token instead of 8.",
-        "V4's first 3 layers use hash routing: each token always goes to the same experts."
+        "V4's first 3 layers use hash routing: each token always goes to the same experts.",
+        "V4.1 compresses less, 2 to 1 or not at all, and shares its long caches instead. Layers 3, 9 and 15 each save a 2-to-1 cache that the next 5 layers reuse. Layer 21 saves one that all of layers 22 to 40 reuse (cross-layer KV sharing).",
+        "From layer 21 on, picking takes two steps. Layer 21 keeps the best 2,048 blocks of 8 tokens, always with the newest. Layers 25, 29, 33 and 37 pick their 512 tokens only inside those blocks, and the layers between reuse their picks.",
+        "V4.1 drops hash routing and has 384 experts. Layers 2 and 15 also use a table of 2- to 4-token phrases.",
+        "Its 3 extra layers (DSpark) draft 5 tokens in one go, reading what goes into the main model's last 3 layers (block drafting)."
       ]
     },
     {
@@ -242,6 +246,43 @@
       "layers": [{"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"}, {"count": 45, "attention": "full", "position": "RoPE", "ffn": "MoE"}]
     },
     {
+      "name": "DeepSeek-V4.1-Flash",
+      "family": "deepseek",
+      "huggingFace": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "config": "configs/DeepSeek-V4.1-Flash.json",
+      "contextWindow": 1048576,
+      "vocabulary": 129280,
+      "hiddenSize": 5120,
+      "residualStreams": 4,
+      "heads": {"count": 64, "kvHeads": 1, "size": 512},
+      "kvCache": {"indexKey": 128, "oneVector": true},
+      "attention": {"window": 128, "topK": 512, "csaRatio": 2, "sparseWindow": true, "candidates": {"layer": 21, "blocks": 2048, "blockSize": 8}},
+      "ffn": {"moe": {"experts": 384, "perToken": 6, "size": 2304, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 3, "depth": 5, "kind": "block"},
+      "bits": {"main": 8, "experts": 4},
+      "ngram": 4, "ngramLayers": [2, 15],
+      "showLayers": true,
+      "layers": [
+        {"count": 2, "attention": "sliding window", "position": "RoPE", "ffn": "MoE"},
+        {
+          "repeat": 3,
+          "of": [
+            {"count": 1, "attention": "CSA", "position": "scaled RoPE", "ffn": "MoE"},
+            {"count": 5, "attention": "CSA", "position": "scaled RoPE", "ffn": "MoE", "sharedKV": true, "sharedIndex": true}
+          ]
+        },
+        {"count": 1, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE"},
+        {"count": 3, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE", "sharedKV": true, "sharedIndex": true},
+        {
+          "repeat": 4,
+          "of": [
+            {"count": 1, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE", "sharedKV": true},
+            {"count": 3, "attention": "sparse", "position": "scaled RoPE", "ffn": "MoE", "sharedKV": true, "sharedIndex": true}
+          ]
+        }
+      ]
+    },
+    {
       "name": "DeepSeek-V4-Pro",
       "family": "deepseek",
       "huggingFace": "deepseek-ai/DeepSeek-V4-Pro",
@@ -251,8 +292,8 @@
       "hiddenSize": 7168,
       "residualStreams": 4,
       "heads": {"count": 128, "kvHeads": 1, "size": 512},
-      "kvCache": {"sizeKnown": false},
-      "attention": {"topK": 1024},
+      "kvCache": {"indexKey": 128, "oneVector": true},
+      "attention": {"window": 128, "topK": 1024},
       "ffn": {"moe": {"experts": 384, "perToken": 6, "size": 3072, "sharedExpert": "yes"}},
       "mtp": {"status": "built in", "layers": 1},
       "bits": {"main": 8, "experts": 4},
@@ -279,14 +320,14 @@
       "hiddenSize": 4096,
       "residualStreams": 4,
       "heads": {"count": 64, "kvHeads": 1, "size": 512},
-      "kvCache": {"sizeKnown": false},
+      "kvCache": {"indexKey": 128, "oneVector": true},
       "attention": {"window": 128, "topK": 512},
       "ffn": {"moe": {"experts": 256, "perToken": 6, "size": 2048, "sharedExpert": "yes"}},
       "mtp": {"status": "built in", "layers": 1},
       "bits": {"main": 8, "experts": 4},
       "showLayers": false,
       "layers": [
-        {"count": 2, "attention": "sliding window", "position": "scaled RoPE", "ffn": "MoE, hash routing"},
+        {"count": 2, "attention": "sliding window", "position": "RoPE", "ffn": "MoE, hash routing"},
         {"count": 1, "attention": "CSA", "position": "scaled RoPE", "ffn": "MoE, hash routing"},
         {
           "repeat": 20,
