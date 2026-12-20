@@ -126,6 +126,17 @@
       ]
     },
     {
+      "id": "lfm",
+      "name": "LFM",
+      "about": "Liquid AI's small models that mix convolutions with attention.",
+      "points": [
+        "LFM3-1.7B is a small dense model that mixes three kinds of layers.",
+        "13 of its 24 layers are gated short convolutions: each token is mixed with the last 6 tokens' inputs, using fixed weights. There's no attention in them.",
+        "6 layers use full attention and 5 use a 256-token sliding window. 16 query heads share 4 sets of keys and values (GQA).",
+        "The convolutions keep only a few inputs, so most of its memory is the full-attention layers' KV cache."
+      ]
+    },
+    {
       "id": "gpt-oss",
       "name": "gpt-oss",
       "about": "OpenAI's open models.",
@@ -1020,6 +1031,34 @@
       "layers": [
         {"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"},
         {"count": 27, "attention": "full", "position": "RoPE", "ffn": "MoE"}
+      ]
+    },
+    {
+      "name": "LFM3-1.7B",
+      "family": "lfm",
+      "huggingFace": "LiquidAI/LFM3-1.7B",
+      "config": "configs/LFM3-1.7B.json",
+      "contextWindow": 262144,
+      "vocabulary": 128000,
+      "hiddenSize": 2048,
+      "residualStreams": 1,
+      "heads": {"count": 16, "kvHeads": 4, "size": 128},
+      "kvCache": {"shortConv": 12288},
+      "attention": {"window": 256},
+      "ffn": {"denseSize": 7680},
+      "mtp": {"status": "not listed"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [
+        {"count": 2, "attention": "short convolution", "ffn": "dense"},
+        {"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"},
+        {"count": 1, "attention": "short convolution", "ffn": "dense"},
+        {"repeat": 5, "of": [
+          {"count": 1, "attention": "sliding window", "position": "RoPE", "ffn": "dense"},
+          {"count": 1, "attention": "short convolution", "ffn": "dense"},
+          {"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"},
+          {"count": 1, "attention": "short convolution", "ffn": "dense"}
+        ]}
       ]
     },
     {

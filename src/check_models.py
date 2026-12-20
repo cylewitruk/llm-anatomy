@@ -88,7 +88,7 @@ def from_config(m):
     elif lt:
         # index_topk_pattern: per layer, F or S is sparse (own or shared picks), D is dense
         sparse = g("index_topk_pattern") or ["F" if g("indexer_budget") else "D"] * L
-        a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "indexed_attention": "s", "sliding_attention": "w", "full_attention": "s" if sparse[i] in "FS" else "f"}[x] for i, x in enumerate(lt))
+        a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "indexed_attention": "s", "conv": "v", "sliding_attention": "w", "full_attention": "s" if sparse[i] in "FS" else "f"}[x] for i, x in enumerate(lt))
     elif la: a = "".join("s" if i + 1 in dsa.get("dsa_layers", []) else "f" if i + 1 in la["full_attn_layers"] else "l" for i in range(L))
     elif g("full_attention_interval"): a = "".join("f" if (i + 1) % c["full_attention_interval"] == 0 else "l" for i in range(L))
     elif g("global_attention_every_n_layers"): a = "".join("f" if (i + 1) % c["global_attention_every_n_layers"] == 0 else "w" for i in range(L))   # Ergo
@@ -165,6 +165,8 @@ def from_config(m):
     if isinstance(g("kv_source_layers"), list) and any(x != i for i, x in enumerate(c["kv_source_layers"][:L])):
         o["kvsrc"] = list(c["kv_source_layers"][:L]); o["kvs"] = "".join("0" if x == i else "1" for i, x in enumerate(o["kvsrc"]))
     o["contextWindow"] = g("max_position_embeddings") or g("model_max_length")
+    # a short-convolution layer keeps its last kernel - 1 inputs (LFM)
+    o["vconv"] = c["hidden_size"] * (c["conv_L_cache"] - 1) if "v" in a else None
     # shared experts, where the config counts them
     shared = g("n_shared_experts") if g("n_shared_experts") is not None else g("num_shared_experts")
     if E and shared is not None: o["on"] = shared

@@ -8,12 +8,12 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = json.loads((ROOT / "models.json").read_text())
 FAMILIES, RAW = DATA["families"], DATA["models"]
 CHECKED = date.fromisoformat(DATA["checked"])
-ATTENTION = {"full": "f", "sliding window": "w", "chunked": "b", "sparse": "s", "linear": "l", "CSA": "c", "HCA": "h", "state space": "m", None: "-"}
+ATTENTION = {"full": "f", "sliding window": "w", "chunked": "b", "sparse": "s", "linear": "l", "CSA": "c", "HCA": "h", "state space": "m", "short convolution": "v", None: "-"}
 FFN = {"dense": "p", "MoE": "e", "MoE, hash routing": "H", None: "-"}
 POSITION = {"RoPE": "r", "scaled RoPE": "y", "NoPE": "n", None: "-"}
 # Attention letter -> design choices it means
-LOOKS = {"f": ["Full attention"], "w": ["Sliding window attention"], "b": ["Chunked attention"], "s": ["Sparse attention"], "l": ["Linear attention"], "c": ["Compressed attention", "Sliding window attention", "Sparse attention"], "h": ["Compressed attention", "Sliding window attention"], "m": ["State space model (SSM)"]}
-WORDS = {"f": "full", "w": "window", "b": "chunked", "s": "sparse", "l": "linear", "m": "state space"}
+LOOKS = {"f": ["Full attention"], "w": ["Sliding window attention"], "b": ["Chunked attention"], "s": ["Sparse attention"], "l": ["Linear attention"], "c": ["Compressed attention", "Sliding window attention", "Sparse attention"], "h": ["Compressed attention", "Sliding window attention"], "m": ["State space model (SSM)"], "v": ["Short convolution"]}
+WORDS = {"f": "full", "w": "window", "b": "chunked", "s": "sparse", "l": "linear", "m": "state space", "v": "short conv"}
 
 
 def expand(layers):
@@ -60,6 +60,7 @@ def sim(m):
     if "pickBlock" in at: s["pb"] = at["pickBlock"]
     if "localBlocks" in at: s["plb"] = at["localBlocks"]
     if kv.get("oneVector"): s["kvl"] = 1
+    if "shortConv" in kv: s["vconv"] = kv["shortConv"]   # numbers a short-convolution layer keeps: its last few inputs
     if any(r.get("sharedKV") or r.get("kvFrom") for r in rows): s["kvs"] = "".join("1" if r.get("sharedKV") or r.get("kvFrom") else "0" for r in rows)
     # kvFrom names the (1-based) layer whose cache a layer reads, when it isn't the nearest one before it
     if any(r.get("kvFrom") for r in rows): s["kvsrc"] = [r["kvFrom"] - 1 if r.get("kvFrom") else i for i, r in enumerate(rows)]
@@ -78,7 +79,7 @@ def choices(s):
     y = {}; a, t, p = set(s["a"]) - {"-"}, set(s["t"]) - {"-"}, set(s["p"])
     for k in sorted(a):
         for o in LOOKS[k]: y[o] = "y"
-    if a - {"l", "m"}:
+    if a - {"l", "m", "v"}:
         if "mla" in s: y["Multi-head latent attention (MLA)"] = "y"
         else: y["Grouped-query attention (GQA)" if s["KV"] < s["H"] else "Multi-head attention (MHA)"] = "y"
     if a & {"l", "m"}: y["Recurrent state"] = "y"
@@ -108,7 +109,7 @@ def look_label(s):
 
 def notes_label(s):
     a = set(s["a"]) - {"-"}; base = ""
-    if a - {"l", "m"}: base = "MQA, compressed" if a & {"c", "h"} else "MLA" if "mla" in s else "MQA" if s["KV"] == 1 else "GQA" if s["KV"] < s["H"] else "MHA"
+    if a - {"l", "m", "v"}: base = "MQA, compressed" if a & {"c", "h"} else "MLA" if "mla" in s else "MQA" if s["KV"] == 1 else "GQA" if s["KV"] < s["H"] else "MHA"
     if s.get("kvs"): base += ", shared"
     if not a & {"l", "m"}: return base
     return base + " + state" if base else "Recurrent state"

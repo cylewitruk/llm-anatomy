@@ -148,6 +148,7 @@ TITLES = {
     "2510.13999": ('REAP the Experts: Why Pruning Prevails for One-Shot MoE compression', 2025),
     "2510.26692": ('Kimi Linear: An Expressive, Efficient Attention Architecture', 2025),
     "2511.02626": ('Understanding New-Knowledge-Induced Factual Hallucinations in LLMs: Analysis and Interpretation', 2025),
+    "2511.23404": ('LFM2 Technical Report', 2025),
     "2512.02556": ('DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models', 2025),
     "2512.20856": ('NVIDIA Nemotron 3: Efficient and Open Intelligence', 2025),
     "2602.06036": ('DFlash: Block Diffusion for Flash Speculative Decoding', 2026),
