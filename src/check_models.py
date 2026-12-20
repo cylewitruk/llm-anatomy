@@ -3,25 +3,67 @@
 The settings are downloaded from Hugging Face into configs/ the first time. Delete a file there to download it again.
 """
 import json
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from models import RAW, ROOT, SPEC
 
 
+def download(repo, name):
+    url = f"https://huggingface.co/{repo}/raw/main/{name}"
+    with urlopen(Request(url, headers={"User-Agent": "llm-anatomy"}), timeout=60) as r:
+        return r.read()
+
+
 def config(m):
-    """The model's published config.json, downloaded if it isn't in configs/ yet."""
+    """The model's published config.json, or Mistral's params.json if there is none, downloaded if it isn't in configs/ yet."""
     path = ROOT / m["config"]
     if not path.exists():
         path.parent.mkdir(exist_ok=True)
-        url = f"https://huggingface.co/{m['huggingFace']}/raw/main/config.json"
-        with urlopen(Request(url, headers={"User-Agent": "llm-anatomy"}), timeout=60) as r:
-            path.write_bytes(r.read())
+        try:
+            body = download(m["huggingFace"], "config.json")
+        except HTTPError as e:
+            if e.code != 404: raise
+            body = download(m["huggingFace"], "params.json")
+        path.write_bytes(body)
     return json.loads(path.read_text())
+
+
+def mistral_hybrid(p):
+    """Mistral 5's params.json in Hugging Face's names, as Mistral's vLLM code reads it (`_remap_mistral_large5_args`).
+
+    Its `hybrid_layer_pattern` has one letter per sublayer. A block is a mixer (`M` Gated DeltaProduct, `*` attention)
+    and at most one FFN after it (`-` dense, `E` MoE).
+    """
+    blocks, sharing = [], p["dsa"]["sharing"].split(",")
+    if len(p["hybrid_layer_pattern"]) != p["n_layers"]: raise ValueError("hybrid_layer_pattern doesn't match n_layers")
+    for ch, share in zip(p["hybrid_layer_pattern"], sharing, strict=True):
+        if ch in "M*": blocks.append({"mixer": ch, "ffn": "none", "index": share})
+        else: blocks[-1]["ffn"] = {"-": "dense", "E": "moe"}[ch]
+    gdp, moe, dsa = p["gdp"], p["moe"], p["dsa"]
+    return {
+        "num_hidden_layers": len(blocks), "hidden_size": p["dim"], "vocab_size": p["vocab_size"],
+        "intermediate_size": p["hidden_dim"], "num_attention_heads": p["n_heads"], "num_key_value_heads": p["n_kv_heads"], "head_dim": p["head_dim"],
+        "layer_types": ["linear_attention" if b["mixer"] == "M" else "full_attention" for b in blocks],
+        "ffn_layer_types": [b["ffn"] for b in blocks],
+        "index_topk": dsa["topk"], "index_head_dim": dsa["head_dim"],
+        "index_topk_pattern": [{"full": "F", "shared": "S", "off": "D"}[b["index"]] for b in blocks],
+        "linear_num_key_heads": gdp["n_qk_heads"], "linear_num_value_heads": gdp["n_v_heads"],
+        "linear_key_head_dim": gdp["qk_head_dim"], "linear_value_head_dim": gdp["v_head_dim"],
+        "linear_conv_kernel_dim": gdp["conv_kernel_size"], "linear_num_householder": gdp["num_householder"],
+        "num_residual_streams": p["residual"]["wide_residual"]["num_residuals"],
+        "wide_residual_max_forget": p["residual"]["wide_residual"]["retention"]["max_forget"],
+        "n_routed_experts": moe["num_experts"], "num_experts_per_tok": moe["num_experts_per_tok"],
+        "moe_intermediate_size": moe["expert_hidden_dim"], "moe_latent_size": moe["expert_latent_dim"],
+        "shortcut_moe": moe["shortcut_moe_pos1"],
+    }
 
 
 def from_config(m):
     """The facts a published config states, in the simulator's letters."""
-    d = config(m); c = d.get("text_config") or d; g = c.get; o = {}
+    d = config(m)
+    if "hybrid_layer_pattern" in d and "gdp" in d: d = mistral_hybrid(d)
+    c = d.get("text_config") or d; g = c.get; o = {}
     L = o["L"] = c["num_hidden_layers"]; o["d"] = c["hidden_size"]; o["v"] = c["vocab_size"]
     H = g("num_attention_heads") or 0; o["H"] = H
     squeezed = g("compress_ratios"); o["KV"] = 1 if squeezed else g("num_key_value_heads") or H
@@ -32,7 +74,10 @@ def from_config(m):
     elif pat: a = "".join({"M": "m", "*": "f", "E": "-"}[x] for x in pat)
     elif g("state_size"): a = "m" * L
     elif g("no_rope_layers"): a = "".join("b" if x else "f" for x in c["no_rope_layers"])
-    elif lt: a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "sliding_attention": "w", "full_attention": "s" if g("indexer_budget") else "f"}[x] for x in lt)
+    elif lt:
+        # index_topk_pattern: per layer, F or S is sparse (own or shared picks), D is dense
+        sparse = g("index_topk_pattern") or ["F" if g("indexer_budget") else "D"] * L
+        a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "sliding_attention": "w", "full_attention": "s" if sparse[i] in "FS" else "f"}[x] for i, x in enumerate(lt))
     elif la: a = "".join("f" if i + 1 in la["full_attn_layers"] else "l" for i in range(L))
     elif g("full_attention_interval"): a = "".join("f" if (i + 1) % c["full_attention_interval"] == 0 else "l" for i in range(L))
     elif g("sliding_window_pattern"): a = "".join("f" if (i + 1) % c["sliding_window_pattern"] == 0 else "w" for i in range(L))
@@ -44,6 +89,7 @@ def from_config(m):
     o["K"] = (g("num_experts_per_tok") or g("num_experts_per_token") or g("top_k_experts") or 0) if E else 0
     if g("state_size"): t = "-" * L
     elif pat: t = "".join("e" if x == "E" else "-" for x in pat)
+    elif g("ffn_layer_types"): t = "".join({"none": "-", "dense": "p", "moe": "e"}[x] for x in c["ffn_layer_types"])
     elif not E: t = "p" * L
     elif g("num_hash_layers"): t = "H" * c["num_hash_layers"] + "e" * (L - c["num_hash_layers"])
     elif g("moe_layers"): t = "".join("e" if i in c["moe_layers"] else "p" for i in range(L))
@@ -64,7 +110,10 @@ def from_config(m):
     if g("state_size"): o["sum"] = c["hidden_size"] * c["expand"] * c["state_size"]
     # a recurrent layer also keeps its last few inputs for a short convolution
     if la: o["conv"] = 3 * la["num_heads"] * la["head_dim"] * la["short_conv_kernel_size"]
-    elif g("linear_num_value_heads"): o["conv"] = (2 * c["linear_num_key_heads"] * c["linear_key_head_dim"] + c["linear_num_value_heads"] * c["linear_value_head_dim"]) * c["linear_conv_kernel_dim"]
+    elif g("linear_num_value_heads"):
+        # q, plus one key and value per Householder step (Gated DeltaProduct has several, Gated DeltaNet one)
+        k, v = c["linear_num_key_heads"] * c["linear_key_head_dim"], c["linear_num_value_heads"] * c["linear_value_head_dim"]
+        o["conv"] = (k + (g("linear_num_householder") or 1) * (k + v)) * c["linear_conv_kernel_dim"]
     if pat: o["conv"] = (c["mamba_num_heads"] * c["mamba_head_dim"] + 2 * c["n_groups"] * c["ssm_state_size"]) * c["conv_kernel"]
     if g("state_size"): o["conv"] = c["hidden_size"] * c["expand"] * c["conv_kernel"]
     if "w" in a: o["win"] = c["sliding_window"]
@@ -72,9 +121,16 @@ def from_config(m):
     if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget")
     if (g("n_group") or 1) > 1: o["grp"], o["gk"] = c["n_group"], c["topk_group"]
     if "shared" in (g("indexer_types") or []): o["share"] = "".join("1" if x == "shared" else "0" for x in c["indexer_types"][:L])
-    o["lanes"] = g("hc_mult") or g("hc_count") or 1
+    if "S" in (g("index_topk_pattern") or []): o["share"] = "".join("1" if x == "S" else "0" for x in c["index_topk_pattern"])
+    o["lanes"] = g("hc_mult") or g("hc_count") or g("num_residual_streams") or 1
     if g("linear_num_key_heads"): o["LKH"] = c["linear_num_key_heads"]
     if g("hc_count"): o["gres"] = 1   # gated residual: streams are read and written through gates, not mixed
+    # wide residual: fixed read and write weights, and each stream fades a little. Written as 0 or 1, so a wrong flag either way is caught.
+    o["wres"] = int(g("wide_residual_max_forget") is not None)
+    if o["wres"]: o["gres"] = 1
+    o["sc"] = int(bool(g("shortcut_moe")))   # the routed experts read the block's input, alongside attention
+    if g("linear_num_value_heads"): o["LH"] = c["linear_num_value_heads"]
+    if "p" in t and "-" in t: o["ff"] = c["intermediate_size"]   # dense FFN width, for models that mix dense, MoE and FFN-less layers
     if g("ngram_size"): o["ngram"] = c["ngram_size"]
     return o
 

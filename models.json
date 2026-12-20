@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-03",
+  "checked": "2026-12-20",
   "families": [
     {
       "id": "glm",
@@ -67,8 +67,15 @@
     {
       "id": "mistral",
       "name": "Mistral",
-      "about": "Early, simple and influential.",
+      "about": "From early, simple and influential models to Mistral 5's hybrid design.",
       "points": [
+        "Mistral 5 Nano and Flash are previews, trained together with NVIDIA.",
+        "Most of their layers use linear attention, of a kind called Gated DeltaProduct. Every 4th or 5th layer uses sparse attention instead.",
+        "Their sparse layers use no positional encoding (NoPE), and share one set of keys and values (MQA).",
+        "Some linear layers have no FFN. The first 2 and last 2 layers use a dense FFN, and the others a mixture of experts (MoE).",
+        "The MoE has 512 experts and uses 10, plus a shared one. The picked experts work on a shrunk copy (latent MoE), and read the layer's input, so they can run beside attention (shortcut MoE). The shared expert reads attention's result.",
+        "One extra layer (MTP) drafts 3 tokens ahead, one at a time.",
+        "They have 3 residual streams. Each layer reads a fixed blend of them, and writes into each with its own weight. Each stream also fades a little.",
         "Mistral 7B's settings list a 4,096-token sliding window.",
         "Mixtral has only 8 experts and uses 2 of them. That's few next to the hundreds in newer models."
       ]
@@ -671,6 +678,75 @@
           ]
         },
         {"count": 2, "attention": "sliding window", "position": "RoPE", "ffn": "dense"}
+      ]
+    },
+    {
+      "name": "Mistral 5 Flash",
+      "family": "mistral",
+      "huggingFace": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "config": "configs/Mistral_5_Flash.json",
+      "contextWindow": 1048576,
+      "vocabulary": 262144,
+      "hiddenSize": 5632,
+      "residualStreams": 3, "residualKind": "wide",
+      "heads": {"count": 32, "kvHeads": 1, "size": 256},
+      "kvCache": {"indexKey": 128, "state": 327680, "conv": 112640},
+      "attention": {"topK": 2048, "linearKeyHeads": 40, "linearHeads": 40, "linearName": "Gated DeltaProduct"},
+      "ffn": {"denseSize": 22528, "moe": {"experts": 512, "perToken": 10, "size": 7168, "sharedExpert": "yes", "latentSize": 1536, "shortcut": true}},
+      "mtp": {"status": "built in", "layers": 1, "depth": 3},
+      "bits": {"main": 16, "experts": 4},
+      "showLayers": true,
+      "layers": [
+        {"count": 2, "attention": "linear", "ffn": "dense"},
+        {
+          "repeat": 6,
+          "of": [{"count": 1, "attention": "linear"}, {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"}, {"count": 2, "attention": "linear", "ffn": "MoE"}]
+        },
+        {"count": 1, "attention": "linear"},
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+        {"count": 3, "attention": "linear", "ffn": "MoE"},
+        {
+          "repeat": 4,
+          "of": [{"count": 1, "attention": "linear"}, {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"}, {"count": 2, "attention": "linear", "ffn": "MoE"}]
+        },
+        {"count": 1, "attention": "linear"},
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+        {"count": 1, "attention": "linear", "ffn": "MoE"},
+        {"count": 2, "attention": "linear", "ffn": "dense"}
+      ]
+    },
+    {
+      "name": "Mistral 5 Nano",
+      "family": "mistral",
+      "huggingFace": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "config": "configs/Mistral_5_Nano.json",
+      "contextWindow": 1048576,
+      "vocabulary": 262144,
+      "hiddenSize": 3072,
+      "residualStreams": 3, "residualKind": "wide",
+      "heads": {"count": 16, "kvHeads": 1, "size": 256},
+      "kvCache": {"indexKey": 128, "state": 196608, "conv": 67584},
+      "attention": {"topK": 2048, "linearKeyHeads": 24, "linearHeads": 24, "linearName": "Gated DeltaProduct"},
+      "ffn": {"denseSize": 12288, "moe": {"experts": 512, "perToken": 10, "size": 4096, "sharedExpert": "yes", "latentSize": 768, "shortcut": true}},
+      "mtp": {"status": "built in", "layers": 1, "depth": 3},
+      "bits": {"main": 8, "experts": 4},
+      "showLayers": true,
+      "layers": [
+        {"count": 2, "attention": "linear", "ffn": "dense"},
+        {"count": 1, "attention": "linear"},
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+        {"count": 2, "attention": "linear", "ffn": "MoE"},
+        {
+          "repeat": 5,
+          "of": [{"count": 1, "attention": "linear"}, {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"}, {"count": 3, "attention": "linear", "ffn": "MoE"}]
+        },
+        {"count": 1, "attention": "linear"},
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+        {"count": 2, "attention": "linear", "ffn": "MoE"},
+        {"count": 1, "attention": "linear"},
+        {"count": 1, "attention": "sparse", "position": "NoPE", "ffn": "MoE"},
+        {"count": 1, "attention": "linear", "ffn": "MoE"},
+        {"count": 2, "attention": "linear", "ffn": "dense"}
       ]
     },
     {

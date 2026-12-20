@@ -41,7 +41,7 @@ def sim(m):
              a="".join(ATTENTION[r.get("attention")] for r in rows), t="".join(FFN[r.get("ffn")] for r in rows), p="".join(POSITION[r.get("position")] for r in rows),
              E=e["experts"] if e else 0, K=e["perToken"] if e else 0, on=1 if e and e["sharedExpert"] in ("yes", "dense FFN") else 0,
              ff=m.get("ffn", {}).get("denseSize", 0), ef=e["size"] if e else 0,
-             mtp=m["mtp"].get("layers", 0), bits=m["bits"]["main"] if m["bits"] else 0)
+             mtp=m["mtp"].get("layers", 0), mtpd=m["mtp"].get("depth", 0), bits=m["bits"]["main"] if m["bits"] else 0)
     if e and e["sharedExpert"] == "dense FFN": s["onPlain"] = 1
     if m["bits"] and "experts" in m["bits"]: s["ebits"] = m["bits"]["experts"]
     if m["mtp"]["status"] == "not checked": s["mtpq"] = 1
@@ -52,7 +52,10 @@ def sim(m):
             if k in src: s[v] = src[k]
     if kv.get("sizeKnown") is False: s["noSize"] = 1
     if m.get("oneJobPerLayer"): s["one"] = 1
-    if m.get("residualKind") == "gated": s["gres"] = 1
+    # Streams that are read and written with weights, but not mixed. "wide" streams also fade a little at each write.
+    if m.get("residualKind") in ("gated", "wide"): s["gres"] = 1
+    if m.get("residualKind") == "wide": s["wres"] = 1
+    if e and e.get("shortcut"): s["sc"] = 1
     if any(r.get("sharedIndex") for r in rows): s["share"] = "".join("1" if r.get("sharedIndex") else "0" for r in rows)
     return s
 
@@ -70,6 +73,7 @@ def choices(s):
     if t & {"e", "H"}: y["MoE with a shared expert" if s["on"] else "Mixture of experts (MoE)"] = "y"
     if "H" in t: y["Hash routing"] = "y"
     if "lat" in s: y["Latent MoE"] = "y"
+    if s.get("sc"): y["Shortcut MoE"] = "y"
     if p & {"r", "y"}: y["Rotary embeddings (RoPE)"] = "y"
     if "y" in p: y["RoPE scaling"] = "y"
     if "n" in p: y["No positional encoding (NoPE)"] = "y"
@@ -89,7 +93,7 @@ def look_label(s):
 
 def notes_label(s):
     a = set(s["a"]) - {"-"}; base = ""
-    if a - {"l", "m"}: base = "MQA, compressed" if a & {"c", "h"} else "MLA" if "mla" in s else "GQA" if s["KV"] < s["H"] else "MHA"
+    if a - {"l", "m"}: base = "MQA, compressed" if a & {"c", "h"} else "MLA" if "mla" in s else "MQA" if s["KV"] == 1 else "GQA" if s["KV"] < s["H"] else "MHA"
     if not a & {"l", "m"}: return base
     return base + " + state" if base else "Recurrent state"
 
