@@ -30,11 +30,11 @@ def config(m):
 
 
 def draft_config(m):
-    """The config of a drafter that ships in its own folder of the model's repo (mtp.file), or None."""
+    """The config of a drafter (mtp.file), in its own folder of the model's repo or in another repo (mtp.repo), or None."""
     name = m["mtp"].get("file")
     if not name: return None
     path = ROOT / m["config"].replace(".json", ".draft.json")
-    if not path.exists(): path.write_bytes(download(m["huggingFace"], name))
+    if not path.exists(): path.write_bytes(download(m["mtp"].get("repo", m["huggingFace"]), name))
     return json.loads(path.read_text())
 
 
@@ -185,6 +185,8 @@ def from_config(m):
     if g("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = c["num_nextn_predict_layers"], c["dspark_block_size"], "block"
     draft = draft_config(m)
     if draft and draft.get("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], draft["dspark_block_size"], "block"
+    # DFlash's block includes the last verified token, so it drafts one fewer
+    elif draft and draft.get("dflash_config"): o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], draft["dflash_config"]["block_size"] - 1, "block"
     elif draft and (draft.get("mtp") or {}).get("dspark"): o["mtp"], o["mtpd"], o["guess"] = draft["mtp"]["n_layers"], draft["mtp"]["depth"], "block"   # Mistral's params.json
     return o
 

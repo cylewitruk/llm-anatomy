@@ -66,6 +66,7 @@ def sim(m):
     if "ngramLayers" in m: s["ngl"] = m["ngramLayers"]
     if "candidates" in at: s["cand"] = [at["candidates"][k] for k in ("layer", "blocks", "blockSize")]
     if m["mtp"].get("kind") == "block": s["guess"] = "block"
+    if m["mtp"].get("repo"): s["mtpsep"] = 1   # the drafter is a separate, optional download
     if m.get("residualKind") == "wide": s["wres"] = 1
     if e and e.get("shortcut"): s["sc"] = 1
     if any(r.get("sharedIndex") for r in rows): s["share"] = "".join("1" if r.get("sharedIndex") else "0" for r in rows)

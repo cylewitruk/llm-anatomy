@@ -64,6 +64,17 @@
       ]
     },
     {
+      "id": "muse",
+      "name": "Muse",
+      "about": "Meta's newer models, after Llama.",
+      "points": [
+        "Muse-Glimmer 1.5 is a dense 30B model: every layer runs its whole FFN.",
+        "3 of every 4 layers use a 2,048-token sliding window with RoPE. The 4th sees the whole text, with no positional encoding (NoPE).",
+        "32 query heads share 2 sets of keys and values (GQA), and the context window is 1M tokens.",
+        "Meta also publishes an optional 5-layer DFlash-2 drafter for it, which drafts up to 15 tokens in one go (block drafting)."
+      ]
+    },
+    {
       "id": "gemma",
       "name": "Gemma",
       "about": "Google's open models, with sliding windows.",
@@ -702,6 +713,25 @@
       "bits": {"main": 16},
       "showLayers": false,
       "layers": [{"count": 32, "attention": "full", "position": "scaled RoPE", "ffn": "dense"}]
+    },
+    {
+      "name": "Muse-Glimmer-1.5-30B",
+      "family": "muse",
+      "huggingFace": "meta-models/Muse-Glimmer-1.5-30B",
+      "config": "configs/Muse-Glimmer-1.5-30B.json",
+      "contextWindow": 1048576,
+      "vocabulary": 202048,
+      "hiddenSize": 6656,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 2, "size": 128},
+      "attention": {"window": 2048},
+      "ffn": {"denseSize": 19968},
+      "mtp": {"status": "built in", "layers": 5, "depth": 15, "kind": "block", "repo": "meta-models/Muse-Glimmer-1.5-30B-assistant", "file": "config.json"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [
+        {"repeat": 13, "of": [{"count": 3, "attention": "sliding window", "position": "RoPE", "ffn": "dense"}, {"count": 1, "attention": "full", "position": "NoPE", "ffn": "dense"}]}
+      ]
     },
     {
       "name": "Gemma 4 26B-A4B",

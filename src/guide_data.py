@@ -35,7 +35,7 @@ CHOICES=[
  ("Standard decoding","One token per pass, with no guessing.","Simple.","Slower."),
  ("Multi-token prediction (MTP)","The model comes with one or more extra layers trained to predict further ahead.","Good guesses, no second model.","The extra layer takes memory and time."),
  ("Draft model","A small separate model drafts the next tokens.","Works without changing the big model.","You have to load a second model."),
- ("Block drafting","A special helper drafts several tokens in one go. DFlash is one example. DeepSeek-V4.1 and MiniMax-M3.1-Flash come with one.","Several tokens from one quick draft.","Needs a helper trained for that model."),
+ ("Block drafting","A special helper drafts several tokens in one go. DFlash is one example. DeepSeek-V4.1 has one built in, and Meta publishes one for Muse-Glimmer 1.5.","Several tokens from one quick draft.","Needs a helper trained for that model."),
  ("Prompt lookup","Drafts by finding the same words earlier in the text. It's also called n-gram lookup.","No extra model. Great for code.","Doesn't help with new text.")]),
 ("bits","Precision and quantization","How precisely is each number stored?","A model is billions of numbers. How many bits each one gets is its precision. Using fewer bits is called quantization. It makes a model smaller, and often faster.",[
  ("16-bit","Close to how most models are trained, which is called mixed precision.","Best quality.","Very large."),
