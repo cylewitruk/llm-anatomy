@@ -14,6 +14,7 @@ TITLES = {
     "1909.08053": ('Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism', 2019),
     "1910.01108": ('DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter', 2019),
     "1910.02054": ('ZeRO: Memory Optimizations Toward Training Trillion Parameter Models', 2019),
+    "1910.10683": ('Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer', 2019),
     "1911.02150": ('Fast Transformer Decoding: One Write-Head is All You Need', 2019),
     "2001.08361": ('Scaling Laws for Neural Language Models', 2020),
     "2004.05150": ('Longformer: The Long-Document Transformer', 2020),

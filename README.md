@@ -1,6 +1,6 @@
 # LLM Anatomy
 
-An interactive, plain-language guide to how large language models are built. Explore attention, KV caches, mixture of experts, speculative decoding and more with hands-on visuals, compare 46 open models, and step through each one in a simulator.
+An interactive, plain-language guide to how large language models are built. Explore attention, KV caches, mixture of experts, speculative decoding and more with hands-on visuals, compare 48 open models, and step through each one in a simulator.
 
 **Site:** <https://cylewitruk.github.io/llm-anatomy/>
 
@@ -12,7 +12,7 @@ An interactive, plain-language guide to how large language models are built. Exp
 - **Smaller and faster:** fewer bits per number, guessing ahead, removing parts, and how a big model can teach a small one.
 - **Changing a model:** how to make a model better at one subject, how to blend several models into one, how one habit can be taken out of a model, and how to test the result.
 - **Model simulator:** follow a sentence through a model, step by step.
-- **Model families:** 46 models in 15 families, and what makes them different.
+- **Model families:** 48 models in 16 families, and what makes them different.
 - **Glossary:** common terms in plain words.
 
 Model facts come from published settings. The simulator's words, scores and expert picks are made up to show how things work, and the site says so.

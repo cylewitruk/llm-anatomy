@@ -10,7 +10,7 @@ FAMILIES, RAW = DATA["families"], DATA["models"]
 CHECKED = date.fromisoformat(DATA["checked"])
 ATTENTION = {"full": "f", "sliding window": "w", "chunked": "b", "sparse": "s", "linear": "l", "CSA": "c", "HCA": "h", "state space": "m", "short convolution": "v", None: "-"}
 FFN = {"dense": "p", "MoE": "e", "MoE, hash routing": "H", None: "-"}
-POSITION = {"RoPE": "r", "scaled RoPE": "y", "NoPE": "n", None: "-"}
+POSITION = {"RoPE": "r", "scaled RoPE": "y", "NoPE": "n", "relative bias": "x", None: "-"}
 # Attention letter -> design choices it means
 LOOKS = {"f": ["Full attention"], "w": ["Sliding window attention"], "b": ["Chunked attention"], "s": ["Sparse attention"], "l": ["Linear attention"], "c": ["Compressed attention", "Sliding window attention", "Sparse attention"], "h": ["Compressed attention", "Sliding window attention"], "m": ["State space model (SSM)"], "v": ["Short convolution"]}
 WORDS = {"f": "full", "w": "window", "b": "chunked", "s": "sparse", "l": "linear", "m": "state space", "v": "short conv"}
@@ -58,6 +58,9 @@ def sim(m):
     if "c" in s["a"]: s["cr"] = at.get("csaRatio", 4)
     if at.get("sparseWindow"): s["sw"] = 1
     if "pickBlock" in at: s["pb"] = at["pickBlock"]
+    if "kvConv" in at: s["kvc"] = at["kvConv"]
+    if "relExtent" in at: s["rel"] = at["relExtent"]
+    if "loop" in m: s["loop"] = [m["loop"]["first"], m["loop"]["last"], m["loop"]["passes"]]
     if "localBlocks" in at: s["plb"] = at["localBlocks"]
     if kv.get("oneVector"): s["kvl"] = 1
     if "shortConv" in kv: s["vconv"] = kv["shortConv"]   # numbers a short-convolution layer keeps: its last few inputs
@@ -91,6 +94,7 @@ def choices(s):
     if p & {"r", "y"}: y["Rotary embeddings (RoPE)"] = "y"
     if "y" in p: y["RoPE scaling"] = "y"
     if "n" in p: y["No positional encoding (NoPE)"] = "y"
+    if "x" in p: y["Relative position bias"] = "y"
     y["Attention residuals" if s.get("ares") else "Hyper-connections" if s["lanes"] > 1 else "Residual connection"] = "y"
     if s.get("kvs"): y["Cross-layer KV sharing"] = "y"
     if s.get("guess") == "block": y["Block drafting"] = "y"
