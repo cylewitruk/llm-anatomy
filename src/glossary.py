@@ -36,6 +36,7 @@ G=[
 ("Residual stream","","The numbers that travel past every layer. Each layer adds its result, so it works like a running total.","shortcuts"),
 ("Residual connection","skip connection","The path that carries numbers around a step, so the step only adds to them.","shortcuts"),
 ("Hyper-connections","","Several residual streams side by side, usually mixed together as they go.","shortcuts-hyper-connections"),
+("Attention residuals","","Layers that read a learned mix of saved running totals, instead of only the latest one.","shortcuts-attention-residuals"),
 ("Attention","","How a model looks back at earlier tokens and takes what it needs from them.","attention"),
 ("Attention head","","One of many attention units working side by side. Each can look for something different.","attention"),
 ("Query, key and value","Q, K, V","The three things a token makes for attention: what it looks for, how others find it, and what it shares.","simulator"),
