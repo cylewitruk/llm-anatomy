@@ -137,6 +137,21 @@
       ]
     },
     {
+      "id": "inkling",
+      "name": "Inkling",
+      "about": "Thinking Machines' open models.",
+      "points": [
+        "Inkling 2 Small is a 594B mixture of experts (MoE), with 17B used per token. Inkling 2 Mini has 26B, with 3.4B used.",
+        "5 of every 6 layers use a 1,024-token sliding window. Every 6th sees the whole text.",
+        "There's no RoPE. Instead, attention adds a learned score for how far back each token is, for distances up to 1,023 tokens (relative position bias). The full layers also scale up their queries on very long text.",
+        "Keys and values, and each attention and FFN result, pass through short convolutions over the last 4 tokens.",
+        "Every layer has a mixture of experts (MoE): 384 experts in Small and 128 in Mini, with 8 used and no shared one. Most experts are stored in 4-bit, the last few layers' in 8-bit.",
+        "They use attention residuals: every 6 layers, the running total is saved and a new one starts.",
+        "Mini's middle 12 layers, 7 to 18, run 3 times with the same weights (looped layers), so each token goes through 48 layers. Each later pass starts again from what went into layer 7, and mixes in gated messages from the pass before.",
+        "Both come with built-in drafting layers that draft 7 tokens in one go (block drafting)."
+      ]
+    },
+    {
       "id": "gpt-oss",
       "name": "gpt-oss",
       "about": "OpenAI's open models.",
@@ -1059,6 +1074,45 @@
           {"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"},
           {"count": 1, "attention": "short convolution", "ffn": "dense"}
         ]}
+      ]
+    },
+    {
+      "name": "Inkling-2-Small",
+      "family": "inkling",
+      "huggingFace": "thinkingmachines/Inkling-2-Small",
+      "config": "configs/Inkling-2-Small.json",
+      "contextWindow": 1048576,
+      "vocabulary": 200058,
+      "hiddenSize": 4608,
+      "residualStreams": 1, "residualKind": "attention", "residualBlock": 6,
+      "heads": {"count": 48, "kvHeads": 8, "size": 128},
+      "attention": {"window": 1024, "kvConv": 4, "relExtent": 1024},
+      "ffn": {"moe": {"experts": 384, "perToken": 8, "size": 2304, "sharedExpert": "none"}},
+      "mtp": {"status": "built in", "layers": 5, "depth": 7, "kind": "block"},
+      "bits": {"main": 16, "experts": 4},
+      "showLayers": true,
+      "layers": [
+        {"repeat": 8, "of": [{"count": 5, "attention": "sliding window", "position": "relative bias", "ffn": "MoE"}, {"count": 1, "attention": "full", "position": "relative bias", "ffn": "MoE"}]}
+      ]
+    },
+    {
+      "name": "Inkling-2-Mini",
+      "family": "inkling",
+      "huggingFace": "thinkingmachines/Inkling-2-Mini",
+      "config": "configs/Inkling-2-Mini.json",
+      "contextWindow": 1048576,
+      "vocabulary": 200058,
+      "hiddenSize": 2304,
+      "residualStreams": 1, "residualKind": "attention", "residualBlock": 6,
+      "heads": {"count": 24, "kvHeads": 8, "size": 128},
+      "attention": {"window": 1024, "kvConv": 4, "relExtent": 1024},
+      "ffn": {"moe": {"experts": 128, "perToken": 8, "size": 1152, "sharedExpert": "none"}},
+      "mtp": {"status": "built in", "layers": 3, "depth": 7, "kind": "block"},
+      "bits": {"main": 16, "experts": 4},
+      "loop": {"first": 7, "last": 18, "passes": 3},
+      "showLayers": true,
+      "layers": [
+        {"repeat": 4, "of": [{"count": 5, "attention": "sliding window", "position": "relative bias", "ffn": "MoE"}, {"count": 1, "attention": "full", "position": "relative bias", "ffn": "MoE"}]}
       ]
     },
     {

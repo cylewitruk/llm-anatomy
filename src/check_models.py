@@ -74,7 +74,7 @@ def from_config(m):
     d = config(m)
     if "hybrid_layer_pattern" in d and "gdp" in d: d = mistral_hybrid(d)
     c = d.get("text_config") or d; g = c.get; o = {}
-    L = o["L"] = c["num_hidden_layers"]; o["d"] = c["hidden_size"]; o["v"] = c["vocab_size"]
+    L = o["L"] = c["num_hidden_layers"]; o["d"] = c["hidden_size"]; o["v"] = g("unpadded_vocab_size") or c["vocab_size"]   # Inkling pads its table
     H = g("num_attention_heads") or 0; o["H"] = H
     squeezed = g("compress_ratios"); o["KV"] = 1 if squeezed else g("num_key_value_heads") or H
     if g("head_dim"): o["hd"] = g("head_dim")
@@ -85,6 +85,7 @@ def from_config(m):
     elif pat: a = "".join({"M": "m", "*": "f", "E": "-"}[x] for x in pat)
     elif g("state_size"): a = "m" * L
     elif g("no_rope_layers") and g("attention_chunk_size"): a = "".join("b" if x else "f" for x in c["no_rope_layers"])   # Llama 4: RoPE layers are chunked
+    elif g("local_layer_ids") is not None: a = "".join("w" if i in c["local_layer_ids"] else "f" for i in range(L))   # Inkling 2
     elif lt:
         # index_topk_pattern: per layer, F or S is sparse (own or shared picks), D is dense
         sparse = g("index_topk_pattern") or ["F" if g("indexer_budget") else "D"] * L
@@ -119,6 +120,7 @@ def from_config(m):
     o["t"] = t
     if g("moe_intermediate_size"): o["ef"] = g("moe_intermediate_size")
     elif E and g("num_local_experts"): o["ef"] = g("intermediate_size")   # Mixtral-style configs size each expert with intermediate_size
+    elif E and g("intermediate_size") and not (g("first_k_dense_replace") or g("num_dense_blocks") or g("mlp_layer_types")): o["ef"] = c["intermediate_size"]   # all-MoE configs
     if g("dense_intermediate_size") and "p" in t: o["ff"] = c["dense_intermediate_size"]
     if g("mlp_layer_types") and "p" in t: o["ff"] = c["intermediate_size"]
     if g("first_dense_intermediate_size") and "p" in t: o["ff"] = c["first_dense_intermediate_size"]
@@ -149,7 +151,7 @@ def from_config(m):
         o["conv"] = (k + (g("linear_num_householder") or 1) * (k + v)) * (c["linear_conv_kernel_dim"] - 1)
     if pat: o["conv"] = (c["mamba_num_heads"] * c["mamba_head_dim"] + 2 * c["n_groups"] * c["ssm_state_size"]) * (c["conv_kernel"] - 1)
     if g("state_size"): o["conv"] = c["hidden_size"] * c["expand"] * (c["conv_kernel"] - 1)
-    if "w" in a: o["win"] = g("sliding_window") or c["local_attention_window"]
+    if "w" in a: o["win"] = g("sliding_window") or g("local_attention_window") or c["sliding_window_size"]
     if "b" in a: o["blk"] = c["attention_chunk_size"]
     if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget") or dsa.get("index_topk") or msa.get("sparse_topk_blocks", 0) * msa.get("sparse_block_size", 0)
     if (g("n_group") or 1) > 1: o["grp"], o["gk"] = c["n_group"], c["topk_group"]
@@ -171,7 +173,11 @@ def from_config(m):
     shared = g("n_shared_experts") if g("n_shared_experts") is not None else g("num_shared_experts")
     if E and shared is not None: o["on"] = shared
     elif E and g("shared_intermediate_size"): o["on"] = 1   # a shared expert's size, but no count
-    o["ares"] = g("attn_res_block_size")   # attention residuals: the running total is saved every this many layers
+    o["ares"] = g("attn_res_block_size") or g("n_layers_per_attn_res_block")   # attention residuals: the running total is saved every this many layers
+    o["kvc"] = g("sconv_kernel_size")   # keys and values pass through a short convolution of this many tokens (Inkling 2)
+    o["rel"] = g("rel_extent")   # how far back a learned relative position bias reaches
+    lc = g("loop_config")   # layers core_start to core_end - 1 run num_passes times
+    o["loop"] = [lc["core_start"] + 1, lc["core_end"], lc["num_passes"]] if lc else None
     o["lanes"] = g("hc_mult") or g("hc_count") or g("num_residual_streams") or 1
     if g("linear_num_key_heads"): o["LKH"] = c["linear_num_key_heads"]
     if g("hc_count"): o["gres"] = 1   # gated residual: streams are read and written through gates, not mixed
@@ -190,6 +196,9 @@ def from_config(m):
     # DSpark: the extra layers draft a block of tokens in one pass
     o["guess"] = None
     if g("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = c["num_nextn_predict_layers"], c["dspark_block_size"], "block"
+    mc = d.get("mtp_config")
+    # Inkling 2's built-in drafter: its block holds the last verified token plus block_size - 1 masks
+    if mc and mc.get("block_size"): o["mtp"], o["mtpd"], o["guess"] = mc["num_hidden_layers"], mc["block_size"] - 1, "block"
     draft = draft_config(m)
     if draft and draft.get("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], draft["dspark_block_size"], "block"
     elif draft and draft.get("dflash_config"):

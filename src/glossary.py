@@ -80,6 +80,8 @@ G=[
 ("Chunked attention","","Attention that only sees tokens in the same fixed-size chunk of text.","attention-chunked-attention"),
 ("Hash routing","","Picking experts with a fixed table, so the same token always goes to the same ones.","thinking-hash-routing"),
 ("Short convolution","","Mixing each token with the last few, using fixed learned weights instead of attention.","attention-short-convolution"),
+("Relative position bias","","A learned score added to attention for how far back a token is.","position-relative-position-bias"),
+("Looped layers","","Running the same layers more than once for each token, so the model goes deeper without more weights.",""),
 ("Shortcut MoE","","Experts that read a layer's input, so they can run at the same time as attention.","thinking-shortcut-moe"),
 ("Multi-head latent attention","MLA","Stores the keys and values in a compressed form, to save memory.","memory-multi-head-latent-attention"),
 ("Cross-layer KV sharing","","Layers reading the keys and values an earlier layer saved, so the KV cache is smaller.","memory-cross-layer-kv-sharing"),
