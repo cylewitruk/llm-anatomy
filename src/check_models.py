@@ -91,6 +91,7 @@ def from_config(m):
         a = "".join({"linear_attention": "l", "deepseek_sparse_attention": "s", "indexed_attention": "s", "sliding_attention": "w", "full_attention": "s" if sparse[i] in "FS" else "f"}[x] for i, x in enumerate(lt))
     elif la: a = "".join("s" if i + 1 in dsa.get("dsa_layers", []) else "f" if i + 1 in la["full_attn_layers"] else "l" for i in range(L))
     elif g("full_attention_interval"): a = "".join("f" if (i + 1) % c["full_attention_interval"] == 0 else "l" for i in range(L))
+    elif g("global_attention_every_n_layers"): a = "".join("f" if (i + 1) % c["global_attention_every_n_layers"] == 0 else "w" for i in range(L))   # Ergo
     elif g("sliding_window_pattern"): a = "".join("f" if (i + 1) % c["sliding_window_pattern"] == 0 else "w" for i in range(L))
     elif g("index_topk"): a = "s" * L
     elif msa.get("use_sparse_attention"): a = "".join("s" if x else "f" for x in msa["sparse_attention_freq"][:L])
@@ -113,12 +114,14 @@ def from_config(m):
     elif g("moe_layers"): t = "".join("e" if i in c["moe_layers"] else "p" for i in range(L))
     elif isinstance(g("moe_layer_freq"), list): t = "".join("e" if x else "p" for x in c["moe_layer_freq"][:L])
     elif g("mlp_layer_types"): t = "".join({"dense": "p", "sparse": "e"}[x] for x in c["mlp_layer_types"][:L])
+    elif E and g("num_dense_blocks") is not None: t = "p" * c["num_dense_blocks"] + "e" * (L - c["num_dense_blocks"])
     else: k = g("first_k_dense_replace") or 0; t = "p" * k + "e" * (L - k)
     o["t"] = t
     if g("moe_intermediate_size"): o["ef"] = g("moe_intermediate_size")
     elif E and g("num_local_experts"): o["ef"] = g("intermediate_size")   # Mixtral-style configs size each expert with intermediate_size
     if g("dense_intermediate_size") and "p" in t: o["ff"] = c["dense_intermediate_size"]
     if g("mlp_layer_types") and "p" in t: o["ff"] = c["intermediate_size"]
+    if g("first_dense_intermediate_size") and "p" in t: o["ff"] = c["first_dense_intermediate_size"]
     if g("moe_latent_size") or g("routed_expert_hidden_size"): o["lat"] = g("moe_latent_size") or g("routed_expert_hidden_size")
     if g("kv_lora_rank"): o["mla"] = c["kv_lora_rank"] + (g("qk_rope_head_dim") or 0)
     if g("kv_lora_rank") and g("qk_rope_head_dim"): o["mlaPos"] = c["qk_rope_head_dim"]
@@ -145,7 +148,7 @@ def from_config(m):
         o["conv"] = (k + (g("linear_num_householder") or 1) * (k + v)) * (c["linear_conv_kernel_dim"] - 1)
     if pat: o["conv"] = (c["mamba_num_heads"] * c["mamba_head_dim"] + 2 * c["n_groups"] * c["ssm_state_size"]) * (c["conv_kernel"] - 1)
     if g("state_size"): o["conv"] = c["hidden_size"] * c["expand"] * (c["conv_kernel"] - 1)
-    if "w" in a: o["win"] = c["sliding_window"]
+    if "w" in a: o["win"] = g("sliding_window") or c["local_attention_window"]
     if "b" in a: o["blk"] = c["attention_chunk_size"]
     if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget") or dsa.get("index_topk") or msa.get("sparse_topk_blocks", 0) * msa.get("sparse_block_size", 0)
     if (g("n_group") or 1) > 1: o["grp"], o["gk"] = c["n_group"], c["topk_group"]
@@ -164,6 +167,7 @@ def from_config(m):
     # shared experts, where the config counts them
     shared = g("n_shared_experts") if g("n_shared_experts") is not None else g("num_shared_experts")
     if E and shared is not None: o["on"] = shared
+    elif E and g("shared_intermediate_size"): o["on"] = 1   # a shared expert's size, but no count
     o["ares"] = g("attn_res_block_size")   # attention residuals: the running total is saved every this many layers
     o["lanes"] = g("hc_mult") or g("hc_count") or g("num_residual_streams") or 1
     if g("linear_num_key_heads"): o["LKH"] = c["linear_num_key_heads"]
@@ -185,8 +189,11 @@ def from_config(m):
     if g("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = c["num_nextn_predict_layers"], c["dspark_block_size"], "block"
     draft = draft_config(m)
     if draft and draft.get("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], draft["dspark_block_size"], "block"
-    # DFlash's block includes the last verified token, so it drafts one fewer
-    elif draft and draft.get("dflash_config"): o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], draft["dflash_config"]["block_size"] - 1, "block"
+    elif draft and draft.get("dflash_config"):
+        # DFlash-2's block includes the last verified token, so it drafts one fewer; a DSpark drafter drafts the whole block
+        block = draft.get("block_size") or draft["dflash_config"]["block_size"]
+        dspark = "DSparkDraftModel" in (draft.get("architectures") or [])
+        o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], block if dspark else block - 1, "block"
     elif draft and (draft.get("mtp") or {}).get("dspark"): o["mtp"], o["mtpd"], o["guess"] = draft["mtp"]["n_layers"], draft["mtp"]["depth"], "block"   # Mistral's params.json
     return o
 

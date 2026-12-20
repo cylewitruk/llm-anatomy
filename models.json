@@ -103,6 +103,18 @@
       ]
     },
     {
+      "id": "ergo",
+      "name": "Ergo",
+      "about": "Amazon's open model, built for coding and agents.",
+      "points": [
+        "Ergo is a 1.1T mixture of experts (MoE), with 55B used per token.",
+        "3 of every 4 layers use a 512-token sliding window with RoPE. Every 4th sees the whole text, with no positional encoding (NoPE).",
+        "Its first layer has a dense FFN. The others have 256 experts, with 8 used plus a shared one.",
+        "Each layer scales its attention and FFN results, number by number, before adding them to the residual stream.",
+        "Its picked experts are stored in 4-bit (MXFP4), and the rest in 16-bit. Amazon also publishes an optional 5-layer DSpark drafter that drafts 8 tokens in one go (block drafting)."
+      ]
+    },
+    {
       "id": "gpt-oss",
       "name": "gpt-oss",
       "about": "OpenAI's open models.",
@@ -957,6 +969,28 @@
       "bits": {"main": 16},
       "showLayers": true,
       "layers": [{"count": 32, "attention": "sliding window", "position": "RoPE", "ffn": "dense"}]
+    },
+    {
+      "name": "Ergo",
+      "family": "ergo",
+      "huggingFace": "Amazon-FMR/Ergo",
+      "config": "configs/Ergo.json",
+      "contextWindow": 1048576,
+      "vocabulary": 262144,
+      "hiddenSize": 8192,
+      "residualStreams": 1,
+      "heads": {"count": 64, "kvHeads": 8, "size": 128},
+      "attention": {"window": 512},
+      "ffn": {"denseSize": 32768, "moe": {"experts": 256, "perToken": 8, "size": 4096, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 5, "depth": 8, "kind": "block", "repo": "Amazon-FMR/Ergo-dspark", "file": "config.json"},
+      "bits": {"main": 16, "experts": 4},
+      "showLayers": true,
+      "layers": [
+        {"count": 1, "attention": "sliding window", "position": "RoPE", "ffn": "dense"},
+        {"count": 2, "attention": "sliding window", "position": "RoPE", "ffn": "MoE"},
+        {"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"},
+        {"repeat": 15, "of": [{"count": 3, "attention": "sliding window", "position": "RoPE", "ffn": "MoE"}, {"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"}]}
+      ]
     },
     {
       "name": "gpt-oss-120b",
