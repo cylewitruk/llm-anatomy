@@ -122,6 +122,7 @@ def from_config(m):
     if g("dense_intermediate_size") and "p" in t: o["ff"] = c["dense_intermediate_size"]
     if g("mlp_layer_types") and "p" in t: o["ff"] = c["intermediate_size"]
     if g("first_dense_intermediate_size") and "p" in t: o["ff"] = c["first_dense_intermediate_size"]
+    if g("first_k_dense_replace") and "p" in t and "e" in t and g("intermediate_size") and "ff" not in o: o["ff"] = c["intermediate_size"]   # leading dense layers
     if g("moe_latent_size") or g("routed_expert_hidden_size"): o["lat"] = g("moe_latent_size") or g("routed_expert_hidden_size")
     if g("kv_lora_rank"): o["mla"] = c["kv_lora_rank"] + (g("qk_rope_head_dim") or 0)
     if g("kv_lora_rank") and g("qk_rope_head_dim"): o["mlaPos"] = c["qk_rope_head_dim"]
@@ -192,8 +193,9 @@ def from_config(m):
     elif draft and draft.get("dflash_config"):
         # DFlash-2's block includes the last verified token, so it drafts one fewer; a DSpark drafter drafts the whole block
         block = draft.get("block_size") or draft["dflash_config"]["block_size"]
-        dspark = "DSparkDraftModel" in (draft.get("architectures") or [])
+        dspark = any("DSpark" in x for x in draft.get("architectures") or [])
         o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], block if dspark else block - 1, "block"
+    elif draft and draft.get("block_size") and any("DSpark" in x for x in draft.get("architectures") or []): o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], draft["block_size"], "block"
     elif draft and (draft.get("mtp") or {}).get("dspark"): o["mtp"], o["mtpd"], o["guess"] = draft["mtp"]["n_layers"], draft["mtp"]["depth"], "block"   # Mistral's params.json
     return o
 
