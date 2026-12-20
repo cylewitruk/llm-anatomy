@@ -46,7 +46,7 @@ Leave out a field that doesn't apply. `contextWindow` and `bits` are always ther
 | `residualStreams` | 1, or more for hyper-connections |
 | `residualKind`, `residualBlock` | How the residual works, if not the usual way: `gated` (gates that depend on the token) or `wide` (fixed weights, and each stream fades a little) for several streams, or `attention` (attention residuals: the total is saved every `residualBlock` layers, and each layer reads a learned mix) |
 | `heads` | `count`, `kvHeads` and `size` |
-| `kvCache` | `mla` (numbers in the `latent` and at `full` size), `indexKey`, `state`, `conv` (the last kernel − 1 inputs a recurrent layer keeps for its short convolution), `oneVector` if one stored vector is both key and value (DeepSeek-V4.x), and `sizeKnown: false` if the memory can't be worked out |
+| `kvCache` | `mla` (numbers in the `latent` and at `full` size), `indexKey`, `state`, `conv` (the last kernel − 1 inputs a recurrent layer keeps for its short convolution), `shortConv` (the same for a short-convolution layer), `oneVector` if one stored vector is both key and value (DeepSeek-V4.x), and `sizeKnown: false` if the memory can't be worked out |
 | `attention` | `window`, `chunk`, `topK`, `linearHeads`, `linearName`, `csaRatio` (tokens per CSA entry, if not 4), `sparseWindow` if sparse layers also see the window, `candidates` (`layer`, `blocks`, `blockSize`) for two-step picking, `pickBlock` if sparse layers pick whole blocks of that many tokens (unlike `indexBlock`, the index keys aren't compressed), and `localBlocks`, the newest blocks always read |
 | `ffn` | `denseSize`, and `moe`: `experts`, `perToken`, `size`, `sharedExpert`, `groups`, `groupsKept`, `latentSize`, `sharedCount` if there's more than one shared expert, and `shortcut` if the experts read the layer's input |
 | `mtp` | `status`, `layers`, `depth` if the layers draft more tokens than there are layers, `kind: "block"` if they draft a block in one pass, `file` if the drafter's config is in its own folder of the repo, and `repo` if it's an optional drafter in another repo |
@@ -60,7 +60,7 @@ Allowed words:
 
 | Field | Words |
 | ---- | ---- |
-| `layers` → `attention` | `full`, `sliding window`, `chunked`, `sparse`, `linear`, `CSA`, `HCA`, `state space` |
+| `layers` → `attention` | `full`, `sliding window`, `chunked`, `sparse`, `linear`, `CSA`, `HCA`, `state space`, `short convolution` |
 | `layers` → `position` | `RoPE`, `scaled RoPE`, `NoPE` |
 | `layers` → `ffn` | `dense`, `MoE`, `MoE, hash routing` |
 | `moe` → `sharedExpert` | `yes`, `dense FFN`, `none`, `not listed` |
