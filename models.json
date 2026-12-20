@@ -36,6 +36,7 @@
       "points": [
         "Newer models use 3 linear attention layers for every full one. The linear kind is called Gated DeltaNet.",
         "Qwen3.8-Flash-Next adds four residual streams (hyper-connections), sparse attention, and a lookup table for two- and three-token phrases (n-grams).",
+        "Qwen4-35B-A3B is the same design at a smaller size: 40 layers and 256 experts, with a 1M-token context.",
         "Qwen3-235B has no shared expert in its settings. Some articles say it does."
       ]
     },
@@ -380,6 +381,30 @@
       ]
     },
     {
+      "name": "Qwen4-35B-A3B",
+      "family": "qwen",
+      "huggingFace": "Qwen/Qwen4-35B-A3B",
+      "config": "configs/Qwen4-35B-A3B.json",
+      "contextWindow": 1048576,
+      "vocabulary": 248320,
+      "hiddenSize": 2048,
+      "residualStreams": 4, "residualKind": "gated",
+      "heads": {"count": 16, "kvHeads": 2, "size": 256},
+      "kvCache": {"indexKey": 128, "state": 524288, "conv": 24576},
+      "attention": {"topK": 2048, "indexBlock": 4, "linearKeyHeads": 16, "linearHeads": 32, "linearName": "Gated DeltaNet"},
+      "ffn": {"moe": {"experts": 256, "perToken": 8, "size": 512, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 1},
+      "bits": {"main": 16},
+      "ngram": 3, "ngramLayers": [2],
+      "showLayers": true,
+      "layers": [
+        {
+          "repeat": 10,
+          "of": [{"count": 3, "attention": "linear", "ffn": "MoE"}, {"count": 1, "attention": "sparse", "position": "RoPE", "ffn": "MoE"}]
+        }
+      ]
+    },
+    {
       "name": "Qwen3.8-Flash-Next",
       "family": "qwen",
       "huggingFace": "Qwen/Qwen3.8-Flash-Next",
@@ -394,7 +419,7 @@
       "ffn": {"moe": {"experts": 512, "perToken": 10, "size": 640, "sharedExpert": "yes"}},
       "mtp": {"status": "built in", "layers": 1},
       "bits": {"main": 16},
-      "ngram": 3,
+      "ngram": 3, "ngramLayers": [2],
       "showLayers": true,
       "layers": [
         {

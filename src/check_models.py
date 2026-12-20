@@ -147,7 +147,8 @@ def from_config(m):
     if g("linear_num_value_heads"): o["LH"] = c["linear_num_value_heads"]
     if "p" in t and "-" in t: o["ff"] = c["intermediate_size"]   # dense FFN width, for models that mix dense, MoE and FFN-less layers
     if g("ngram_size"): o["ngram"] = c["ngram_size"]
-    o["ngl"] = [i + 1 for i in c["engram_layer_ids"]] if g("engram_layer_ids") else None
+    # layers that use the n-gram table: DeepSeek counts from 0, Qwen's ple_layer_ids from 1
+    o["ngl"] = [i + 1 for i in c["engram_layer_ids"]] if g("engram_layer_ids") else list(c["ple_layer_ids"]) if g("ple_layer_ids") else None
     if g("engram_max_ngram_size"): o["ngram"] = c["engram_max_ngram_size"]
     # two-step picking: the first layer here keeps the best blocks, later layers pick inside them
     o["cand"] = [c["candidate_source_layer_id"] + 1, c["candidate_topk_blocks"], c["candidate_block_size"]] if (g("candidate_source_layer_id") or -1) >= 0 else None
