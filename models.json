@@ -115,6 +115,17 @@
       ]
     },
     {
+      "id": "minicpm",
+      "name": "MiniCPM",
+      "about": "OpenBMB's small models for phones and laptops.",
+      "points": [
+        "MiniCPM5-15B-A2.5B is a small mixture of experts (MoE): 15B numbers in all, 2.5B used per token.",
+        "All 28 layers use full attention, with 32 query heads sharing 2 sets of keys and values (GQA).",
+        "Layer 1 has a dense FFN. The others have 160 small experts, with 16 used plus a shared one.",
+        "OpenBMB also publishes an optional 5-layer DSpark drafter that drafts 7 tokens in one go (block drafting)."
+      ]
+    },
+    {
       "id": "gpt-oss",
       "name": "gpt-oss",
       "about": "OpenAI's open models.",
@@ -990,6 +1001,25 @@
         {"count": 2, "attention": "sliding window", "position": "RoPE", "ffn": "MoE"},
         {"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"},
         {"repeat": 15, "of": [{"count": 3, "attention": "sliding window", "position": "RoPE", "ffn": "MoE"}, {"count": 1, "attention": "full", "position": "NoPE", "ffn": "MoE"}]}
+      ]
+    },
+    {
+      "name": "MiniCPM5-15B-A2.5B",
+      "family": "minicpm",
+      "huggingFace": "openbmb/MiniCPM5-15B-A2.5B",
+      "config": "configs/MiniCPM5-15B-A2.5B.json",
+      "contextWindow": 524288,
+      "vocabulary": 130560,
+      "hiddenSize": 2048,
+      "residualStreams": 1,
+      "heads": {"count": 32, "kvHeads": 2, "size": 128},
+      "ffn": {"denseSize": 8192, "moe": {"experts": 160, "perToken": 16, "size": 512, "sharedExpert": "yes"}},
+      "mtp": {"status": "built in", "layers": 5, "depth": 7, "kind": "block", "repo": "openbmb/MiniCPM5-15B-A2.5B-DSpark", "file": "config.json"},
+      "bits": {"main": 16},
+      "showLayers": true,
+      "layers": [
+        {"count": 1, "attention": "full", "position": "RoPE", "ffn": "dense"},
+        {"count": 27, "attention": "full", "position": "RoPE", "ffn": "MoE"}
       ]
     },
     {
