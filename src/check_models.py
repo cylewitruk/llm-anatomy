@@ -29,6 +29,15 @@ def config(m):
     return json.loads(path.read_text())
 
 
+def draft_config(m):
+    """The config of a drafter that ships in its own folder of the model's repo (mtp.file), or None."""
+    name = m["mtp"].get("file")
+    if not name: return None
+    path = ROOT / m["config"].replace(".json", ".draft.json")
+    if not path.exists(): path.write_bytes(download(m["huggingFace"], name))
+    return json.loads(path.read_text())
+
+
 def mistral_hybrid(p):
     """Mistral 5's params.json in Hugging Face's names, as Mistral's vLLM code reads it (`_remap_mistral_large5_args`).
 
@@ -70,7 +79,7 @@ def from_config(m):
     squeezed = g("compress_ratios"); o["KV"] = 1 if squeezed else g("num_key_value_heads") or H
     if g("head_dim"): o["hd"] = g("head_dim")
     pat = g("hybrid_override_pattern") or ("".join({"mamba": "M", "moe": "E", "attention": "*"}[x] for x in g("layers_block_type")) if g("layers_block_type") else None)
-    lt, la, dsa = g("layer_types"), g("linear_attn_config"), g("dsa_config") or {}
+    lt, la, dsa, msa = g("layer_types"), g("linear_attn_config"), g("dsa_config") or {}, g("sparse_attention_config") or {}
     # DeepSeek-V4.x: 0 is a sliding window only, and r squeezes r tokens into one (1 keeps every token, 128 is HCA)
     if squeezed: a = "".join("w" if x == 0 else "s" if x == 1 else "h" if x == 128 else "c" for x in squeezed[:L])
     elif pat: a = "".join({"M": "m", "*": "f", "E": "-"}[x] for x in pat)
@@ -84,6 +93,7 @@ def from_config(m):
     elif g("full_attention_interval"): a = "".join("f" if (i + 1) % c["full_attention_interval"] == 0 else "l" for i in range(L))
     elif g("sliding_window_pattern"): a = "".join("f" if (i + 1) % c["sliding_window_pattern"] == 0 else "w" for i in range(L))
     elif g("index_topk"): a = "s" * L
+    elif msa.get("use_sparse_attention"): a = "".join("s" if x else "f" for x in msa["sparse_attention_freq"][:L])
     elif g("sliding_window") and g("use_sliding_window", True): a = "w" * L
     else: a = "f" * L
     o["a"] = a
@@ -101,16 +111,23 @@ def from_config(m):
     elif not E: t = "p" * L
     elif g("num_hash_layers"): t = "H" * c["num_hash_layers"] + "e" * (L - c["num_hash_layers"])
     elif g("moe_layers"): t = "".join("e" if i in c["moe_layers"] else "p" for i in range(L))
+    elif isinstance(g("moe_layer_freq"), list): t = "".join("e" if x else "p" for x in c["moe_layer_freq"][:L])
     else: k = g("first_k_dense_replace") or 0; t = "p" * k + "e" * (L - k)
     o["t"] = t
     if g("moe_intermediate_size"): o["ef"] = g("moe_intermediate_size")
+    elif E and g("num_local_experts"): o["ef"] = g("intermediate_size")   # Mixtral-style configs size each expert with intermediate_size
+    if g("dense_intermediate_size") and "p" in t: o["ff"] = c["dense_intermediate_size"]
     if g("moe_latent_size") or g("routed_expert_hidden_size"): o["lat"] = g("moe_latent_size") or g("routed_expert_hidden_size")
     if g("kv_lora_rank"): o["mla"] = c["kv_lora_rank"] + (g("qk_rope_head_dim") or 0)
     if g("kv_lora_rank") and g("qk_rope_head_dim"): o["mlaPos"] = c["qk_rope_head_dim"]
     if g("index_head_dim") and set("sc") & set(a): o["idx"] = c["index_head_dim"]
     if dsa and "s" in a: o["idx"] = dsa["index_head_dim"]
+    # MiniMax Sparse Attention: one index key per token; picks are whole blocks
+    if msa and "s" in a: o["idx"] = msa["sparse_index_dim"]
+    o["pb"] = msa["sparse_block_size"] if msa and "s" in a else None
+    o["plb"] = msa["sparse_local_block"] if msa and "s" in a else None   # newest blocks always read, within the top-k
     if g("indexer_head_dim") and "s" in a: o["idx"] = c["indexer_head_dim"] * (g("indexer_kv_heads") or 1)
-    if g("indexer_compress_ratio") and "s" in a: o["ib"] = c["indexer_compress_ratio"]
+    o["ib"] = c["indexer_compress_ratio"] if g("indexer_compress_ratio") and "s" in a else None
     if g("num_global_key_value_heads"): o["KVg"] = c["num_global_key_value_heads"]
     if g("global_head_dim"): o["hdg"] = c["global_head_dim"]
     if la: o["sum"] = la["num_heads"] * la["head_dim"] ** 2
@@ -128,7 +145,7 @@ def from_config(m):
     if g("state_size"): o["conv"] = c["hidden_size"] * c["expand"] * (c["conv_kernel"] - 1)
     if "w" in a: o["win"] = c["sliding_window"]
     if "b" in a: o["blk"] = c["attention_chunk_size"]
-    if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget") or dsa.get("index_topk")
+    if set("sc") & set(a): o["top"] = g("index_topk") or g("indexer_budget") or dsa.get("index_topk") or msa.get("sparse_topk_blocks", 0) * msa.get("sparse_block_size", 0)
     if (g("n_group") or 1) > 1: o["grp"], o["gk"] = c["n_group"], c["topk_group"]
     # Sparse layers share picks only where the config says so. None means none are shared, so a pattern it doesn't list is caught.
     if set("sc") & set(a): o["share"] = None
@@ -160,6 +177,8 @@ def from_config(m):
     # DSpark: the extra layers draft a block of tokens in one pass
     o["guess"] = None
     if g("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = c["num_nextn_predict_layers"], c["dspark_block_size"], "block"
+    draft = draft_config(m)
+    if draft and draft.get("dspark_block_size"): o["mtp"], o["mtpd"], o["guess"] = draft["num_hidden_layers"], draft["dspark_block_size"], "block"
     return o
 
 

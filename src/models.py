@@ -57,6 +57,8 @@ def sim(m):
     if m.get("residualKind") == "attention": s["ares"] = m["residualBlock"]
     if "c" in s["a"]: s["cr"] = at.get("csaRatio", 4)
     if at.get("sparseWindow"): s["sw"] = 1
+    if "pickBlock" in at: s["pb"] = at["pickBlock"]
+    if "localBlocks" in at: s["plb"] = at["localBlocks"]
     if kv.get("oneVector"): s["kvl"] = 1
     if any(r.get("sharedKV") for r in rows): s["kvs"] = "".join("1" if r.get("sharedKV") else "0" for r in rows)
     if "ngramLayers" in m: s["ngl"] = m["ngramLayers"]
