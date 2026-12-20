@@ -110,8 +110,8 @@
         "Ergo is a 1.1T mixture of experts (MoE), with 55B used per token.",
         "3 of every 4 layers use a 512-token sliding window with RoPE. Every 4th sees the whole text, with no positional encoding (NoPE).",
         "Its first layer has a dense FFN. The others have 256 experts, with 8 used plus a shared one.",
-        "Each layer scales its attention and FFN results, number by number, before adding them to the residual stream.",
-        "Its picked experts are stored in 4-bit (MXFP4), and the rest in 16-bit. Amazon also publishes an optional 5-layer DSpark drafter that drafts 8 tokens in one go (block drafting)."
+        "Before adding each attention or FFN result to the residual stream, each layer scales both, number by number.",
+        "Its picked experts are stored in 4-bit (MXFP4), and most of the rest in 16-bit. Amazon also publishes an optional 5-layer DSpark drafter that drafts 8 tokens in one go (block drafting)."
       ]
     },
     {
